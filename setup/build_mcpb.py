@@ -60,6 +60,7 @@ SUPPORT = "mailto:support@dineshaiacademy.com"
 COFFEE_URL = "https://www.paypal.com/ncp/payment/BY5NCR57JDUTC"
 PRIVACY = "https://dineshaiacademy.com/privacy-policy.html"
 REPO = "https://github.com/dineshaiacademy/claude-dashboard-builder"
+CREDENTIAL_GUIDE = f"{REPO}/blob/main/plugins/server/docs/runtime-requirements.md#passwords-and-secrets"
 USER_ENV = {"RDS_DB_TYPE": "db_type", "RDS_DB_HOST": "host", "RDS_DB_PORT": "port", "RDS_DB_NAME": "database",
             "RDS_DB_USER": "user", "RDS_DB_PASSWORD": "password", "RDS_DB_SCHEMA": "schema",
             "RDS_DB_ENCRYPT": "encrypt", "RDS_CONNECTIONS_FILE": "connections_file", "RDS_HOME": "home",
@@ -122,8 +123,10 @@ def manifest(platform: str, command: str, tools: list[dict]) -> dict:
             "**Publish and refresh daily.** Save a report once; it re-runs on a schedule (Windows Task Scheduler, "
             "cron) and lands in a SharePoint library or OneDrive folder, through Microsoft Graph or your synced "
             "OneDrive folder.\n\n"
-            "**Your credentials stay with you.** Claude Desktop keeps them and passes them to the local server. "
-            "Nothing is sent to Dinesh AI Academy.\n\n"
+            "**Passwords and secrets.** You can enter a database password in Configure. Claude Desktop may show saved "
+            "values as plain text under Advanced options → Environment variables. For SAP HANA, use the secure user "
+            "store with `hdbuserstore -i SET HANA_REPORTS HOST:PORT USER` in PowerShell. For other databases, use "
+            f"a connection file with `password_env` supplied by your secret manager. [Credential setup]({CREDENTIAL_GUIDE}).\n\n"
             "Needs Python 3.11 to 3.14 with pip. The first use of PostgreSQL, SQL Server, Oracle or SAP HANA "
             "downloads that driver once (SAP's hdbcli is under the SAP Developer License Agreement).\n\n"
             "Built by Dinesh AI Academy. MIT licensed: free for personal and commercial use.\n\n"
@@ -146,20 +149,25 @@ def manifest(platform: str, command: str, tools: list[dict]) -> dict:
         "tools_generated": False,
         "user_config": {
             "db_type": field("string", "Database type",
-                             "postgres, sqlserver, mysql, mariadb, oracle, hana or sqlite. Leave blank for now and "
-                             "Claude will guide you."),
+                             "Enter hana, postgres, sqlserver, mysql, mariadb, oracle or sqlite. After saving, ask "
+                             "Claude to show credential setup for this database. SQLite uses a database file path."),
             "host": field("string", "Database host", "e.g. db.company.com or xxxx.hanacloud.ondemand.com (no https://)."),
             "port": field("string", "Port", "Optional. Defaults: Postgres 5432, SQL Server 1433, MySQL 3306, "
                                             "Oracle 1521, HANA Cloud 443."),
             "database": field("string", "Database / service name",
                               "Database name (Oracle: service name; SQLite: path to the .sqlite file)."),
             "user": field("string", "Read-only user", "A login that can only SELECT. Never an admin user."),
-            "password": field("string", "Password", "Kept by Claude Desktop. Never written into the extension file.",
-                              sensitive=True),
+            "password": field("string", "Database password",
+                              "Optional. Claude Desktop may display this value as plain text under Advanced options "
+                              "→ Environment variables. To keep it out of that panel, use More connections and leave "
+                              "this blank. Ask Claude for steps for your database. For SAP HANA only, the PowerShell "
+                              "command is hdbuserstore -i SET HANA_REPORTS HOST:PORT USER.", sensitive=True),
             "schema": field("string", "Default schema", "Optional, e.g. public, dbo, SALES."),
             "encrypt": field("boolean", "Use TLS encryption", "Keep on for cloud databases.", default=True),
             "connections_file": field("file", "More connections (connections.json)",
-                                      "Optional JSON file with extra named connections. See examples/."),
+                                      "Choose a password-free connection file. Use a secure user-store alias for SAP "
+                                      "HANA or password_env supplied by your secret manager for database login. "
+                                      "See Passwords and secrets in the documentation."),
             "home": field("directory", "Working folder",
                           "Where report specs and output files are kept. Default: ReportDashboardStudio in your home."),
             "publish_to": field("string", "Default publish destination",
@@ -167,7 +175,10 @@ def manifest(platform: str, command: str, tools: list[dict]) -> dict:
                                 "OneDrive folder path."),
             "m365_tenant_id": field("string", "Microsoft 365 tenant ID", "Only for upload through Microsoft Graph."),
             "m365_client_id": field("string", "Entra app (client) ID", "Only for upload through Microsoft Graph."),
-            "m365_client_secret": field("string", "Entra app client secret", "Kept by Claude Desktop.",
+            "m365_client_secret": field("string", "Entra app client secret",
+                                        "Only for direct Microsoft Graph publishing. Claude Desktop may display this "
+                                        "value as plain text under Advanced options → Environment variables. Use a "
+                                        "OneDrive-synced folder to publish without entering a client secret.",
                                         sensitive=True),
         },
         "compatibility": {"platforms": [platform], "runtimes": {"python": ">=3.11"}},

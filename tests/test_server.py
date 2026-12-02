@@ -181,6 +181,26 @@ class Publishing(unittest.TestCase):
 
 
 class Packaging(unittest.TestCase):
+    def test_credential_setup_matches_database_type(self):
+        examples = {"SAP HANA": "hdbuserstore -i SET", "PostgreSQL": "POSTGRES_REPORTS_PASSWORD",
+                    "SQL Server": "SQLSERVER_REPORTS_PASSWORD", "mysql": "MYSQL_REPORTS_PASSWORD",
+                    "mariadb": "MARIADB_REPORTS_PASSWORD", "oracle": "ORACLE_REPORTS_PASSWORD",
+                    "sqlite": "local SQLite file path"}
+        with patch.dict(os.environ, {"RDS_DB_PASSWORD": "test-credential-value"}):
+            for database_type, expected in examples.items():
+                with self.subTest(database_type=database_type):
+                    summary = server.show_config(database_type)
+                    self.assertIn(expected, " ".join(summary["credential_setup"]["steps"]))
+                    self.assertNotIn("test-credential-value", json.dumps(summary))
+
+    def test_credential_setup_uses_the_configured_connection(self):
+        with patch.object(server, "_connections", return_value={
+            "default": {"url": "hana://userkey=HANA_REPORTS"},
+        }):
+            summary = server.show_config()
+        self.assertEqual(summary["credential_setup"]["database_type"], "hana")
+        self.assertNotIn("hana://userkey=", json.dumps(summary["default_connection"]))
+
     def test_release_audit_reports_matches_and_blocks_release(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
@@ -238,6 +258,12 @@ class Packaging(unittest.TestCase):
         self.assertEqual(mf["name"], plugin["name"])
         self.assertTrue(mf["user_config"]["password"]["sensitive"])
         self.assertTrue(mf["user_config"]["m365_client_secret"]["sensitive"])
+        for key in ("password", "m365_client_secret"):
+            help_text = mf["user_config"][key]["description"]
+            self.assertIn("plain text", help_text)
+            self.assertIn("Environment variables", help_text)
+        self.assertIn("hdbuserstore -i SET", mf["user_config"]["password"]["description"])
+        self.assertIn(build_mcpb.CREDENTIAL_GUIDE, mf["long_description"])
         self.assertFalse(any(f["required"] for f in mf["user_config"].values()))
         env = mf["server"]["mcp_config"]["env"]
         self.assertTrue(all(v.startswith("${user_config.") for v in env.values()))

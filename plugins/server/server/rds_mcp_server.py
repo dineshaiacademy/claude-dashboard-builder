@@ -38,7 +38,7 @@ from mcp.server.mcpserver import MCPServer  # mcp 2.x (was FastMCP in 1.x)
 from mcp.server.mcpserver.exceptions import ToolError  # message reaches Claude; other exceptions are hidden
 
 _PRODUCT = "Report & Dashboard Studio"
-_VERSION = "1.0.1"
+_VERSION = "1.0.2"
 _WHERE = "Claude Desktop > Settings > Extensions > Report & Dashboard Studio > Configure (or the plugin's env settings)"
 _RESTART = "quit Claude completely and open it again"
 HERE = Path(__file__).resolve().parent
@@ -409,16 +409,56 @@ def test_connection(connection: str = "default") -> dict:
             "result": out["rows"][0] if out["rows"] else [], "default_schema": cfg.get("schema") or None}
 
 
+def _credential_setup(database_type: str) -> dict:
+    """Select setup help without inspecting or returning any secret values."""
+    kind = ALIASES.get(database_type, database_type)
+    if kind == "sqlite":
+        return {"database_type": kind, "steps": ["Set Database / service name to the local SQLite file path. "
+                                                  "Leave the database username and password blank."]}
+    if kind not in DRIVERS:
+        return {"database_type": "", "supported_types": list(DRIVERS), "steps": [
+            "Choose a database type or provide its name to show_config for tailored setup help.",
+            "For a custom SQLAlchemy connection, use url_env in connections.json and supply the URL through "
+            "your approved secret manager. A URL can contain credentials.",
+        ]}
+    steps = ["Direct entry is optional. Claude Desktop may display a saved database password as plain text under "
+             "Advanced options → Environment variables."]
+    if kind == "hana":
+        steps.append("For SAP HANA Secure User Store, run hdbuserstore -i SET HANA_REPORTS HOST:PORT READ_ONLY_USER "
+                     "in PowerShell on the machine running the extension. Enter the password at the prompt. "
+                     "Use hana://userkey=HANA_REPORTS in a password-free connections.json and select it in More "
+                     "connections. Configure TLS trust separately.")
+    else:
+        steps.append(f"In a password-free connections.json, set password_env to a variable name such as "
+                     f"{kind.upper()}_REPORTS_PASSWORD. Select the file in More connections and have your approved "
+                     "secret manager supply that variable to the MCP server process.")
+    steps.append("Once your replacement connection works, clear the saved password field in Claude Desktop.")
+    return {"database_type": kind, "default_port": DRIVERS[kind][1], "steps": steps}
+
+
 @mcp.tool()
-def show_config() -> dict:
-    """Show the non-secret settings: database, working folder, publish destination and Microsoft 365 status."""
+def show_config(database_type: str = "") -> dict:
+    """Show non-secret settings and credential setup for the configured or requested database type."""
     home = _home()
+    kind = database_type.strip().lower()
+    if not kind:
+        kind = os.environ.get("RDS_DB_TYPE", "").strip().lower()
+        try:
+            config = _connections().get("default", {})
+            if config.get("url"):
+                kind = sa.make_url(config["url"]).get_backend_name().lower()
+            elif config.get("type"):
+                kind = str(config["type"]).strip().lower()
+        except (ToolError, OSError, sa.exc.ArgumentError):
+            # The configuration summary remains available while a connection file is being repaired.
+            pass
     return {"product": _PRODUCT, "version": _VERSION, "working_folder": str(home),
             "reports_folder": str(home / "reports"), "output_folder": str(home / "output"),
             "custom_templates_folder": str(home / "templates"),
             "default_connection": {k: os.environ.get(k, "") for k in ("RDS_DB_TYPE", "RDS_DB_HOST", "RDS_DB_PORT",
                                                                        "RDS_DB_NAME", "RDS_DB_USER", "RDS_DB_SCHEMA")},
             "password_set": bool(os.environ.get("RDS_DB_PASSWORD")),
+            "credential_setup": _credential_setup(kind),
             "publish_to": os.environ.get("RDS_PUBLISH_TO", ""),
             "microsoft365_app_configured": all(os.environ.get(k) for k in ("RDS_M365_TENANT_ID", "RDS_M365_CLIENT_ID",
                                                                           "RDS_M365_CLIENT_SECRET"))}

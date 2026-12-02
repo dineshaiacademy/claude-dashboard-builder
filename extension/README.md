@@ -22,6 +22,22 @@ Turn your database into finished reports and HTML dashboards with Claude. Built 
 The first use of PostgreSQL, SQL Server, Oracle or SAP HANA downloads that database driver once (needs internet).
 SAP's `hdbcli` driver is under SAP's own license terms.
 
+## Passwords and secrets
+
+You can enter a password directly in **Configure**. Claude Desktop may show the saved password or Entra client
+secret as plain text in **Advanced options → Environment variables**. Ask Claude to **show credential setup for
+this database** for the steps that match your data source.
+
+- **SAP HANA.** In PowerShell, run `hdbuserstore -i SET HANA_REPORTS HOST:PORT USER` with the SAP HANA Client
+  installed. Replace `HOST:PORT` and `USER`, then enter the password at the prompt. Select a password-free
+  connection file in **More connections**, for example `{"default":{"url":"hana://userkey=HANA_REPORTS"}}`.
+  Configure TLS trust separately.
+- **PostgreSQL, SQL Server, MySQL, MariaDB, or Oracle.** Use `password_env` in the connection file and have your
+  approved secret manager supply the environment variable to the MCP server process.
+- **SQLite.** Use the database file path. Leave the username and password blank.
+
+See the [full credential setup guide](https://github.com/dineshaiacademy/claude-dashboard-builder/blob/main/plugins/server/docs/runtime-requirements.md#passwords-and-secrets).
+
 ## OneDrive and SharePoint setup
 
 Local reports work without Microsoft 365. For a synced folder, enter its local path and let the signed-in OneDrive

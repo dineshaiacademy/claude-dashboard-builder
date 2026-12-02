@@ -6,6 +6,15 @@ the GitHub release with the [release template](releases/RELEASE_TEMPLATE.md).
 
 ## Unreleased
 
+## 1.0.2
+
+- The Desktop Configure form keeps direct password entry available and warns that Claude Desktop can display the
+  database password and Entra client secret as plain text under **Advanced options → Environment variables**.
+- `show_config` now returns setup help for the configured data source or a type you name. HANA gets the interactive
+  Secure User Store command. PostgreSQL, SQL Server, MySQL, MariaDB, and Oracle get password-free connection-file
+  guidance. SQLite gets file-path setup. The Configure form and bundled README explain how to read that guidance.
+- To remove a credential from the diagnostic panel, clear the saved field after verifying the replacement connection.
+
 ## 1.0.1
 
 ### Security and release verification

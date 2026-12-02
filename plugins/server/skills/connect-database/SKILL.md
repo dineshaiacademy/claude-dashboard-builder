@@ -5,7 +5,10 @@ description: Set up, add or troubleshoot database connections for Report & Dashb
 
 # Connect a database
 
-1. `show_config` and `list_connections` — see what is set (passwords are never shown).
+1. Use `show_config` for the configured database and its `credential_setup` instructions. If the user is setting up
+   a database type first, pass it to `show_config(database_type=...)`. Use `list_connections` for named connections.
+   The tool results omit passwords. The Desktop **Advanced options → Environment variables** panel may display
+   directly entered values as plain text. Give the matching setup steps and keep passwords out of chat.
 2. `test_connection(connection)` — the error message already says the likely cause and fix; relay it plainly.
 
 ## Settings

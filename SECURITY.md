@@ -41,6 +41,11 @@ Read `SECURITY-SCAN.json` for the scan date, covered bundle hashes, and its scop
 
 - Database and Microsoft 365 credentials are entered in Claude Desktop's extension settings or environment
   variables and stay on your machine. Nothing is sent to Dinesh AI Academy.
+- Claude Desktop can display resolved environment variables in plaintext under **Advanced options**, including
+  values marked sensitive. Use an external credential store when available, and clear the saved password field
+  once the replacement connection is verified. Rotate credentials exposed in a screenshot or screen share.
+  For SAP HANA, see the [SAP HANA user-store setup](plugins/server/docs/runtime-requirements.md#keep-a-hana-password-out-of-claude-desktop).
+  [MCPB issue #244](https://github.com/modelcontextprotocol/mcpb/issues/244)
 - The scheduled refresh reads `refresh.env` in your working folder. Keep it readable only by your user account, and
   never commit it (it is in `.gitignore`).
 - Keep passwords out of `connections.json`: use `password_env` to reference an environment variable.

@@ -39,6 +39,76 @@ allowlisting, and trusted certificates where applicable. Use the correct databas
 environment. Test with `test_connection` and a small query before building reports. A named connection also needs a
 readable `RDS_CONNECTIONS_FILE` and any environment variables referenced by that file.
 
+### Passwords and secrets
+
+You can enter a database password in **Configure**. Claude Desktop may display the saved password or Entra client
+secret as plain text in **Advanced options → Environment variables**. Keep that panel closed during screen shares.
+To keep the value out of the panel, use a connection file with a credential reference and clear the directly saved
+password after verifying the replacement connection. [MCPB issue #244](https://github.com/modelcontextprotocol/mcpb/issues/244)
+
+| Data source | Setup that keeps the password out of the Configure form |
+|---|---|
+| SAP HANA | Use SAP HANA Secure User Store. Follow the PowerShell command below. |
+| PostgreSQL, SQL Server/Azure SQL, MySQL/MariaDB, and Oracle | Choose a password-free `connections.json` with `password_env`. Have your organization's secret manager supply that variable to the MCP server process. |
+| SQLite | Enter the local database file path. Leave the username and password blank. |
+| Custom SQLAlchemy URL | Use `url_env` and have your secret manager supply the URL. A URL can contain credentials. |
+
+Save the **Database type** in Configure and ask Claude, *“Show me the credential setup for this database.”* The
+`show_config` tool uses the configured default connection or a type you name, such as `postgres` or `sqlserver`.
+If the tool still sees an earlier value, quit and reopen Claude Desktop after saving your settings.
+
+For example, this PostgreSQL connection file contains the environment variable name. Your secret manager supplies
+its value to the running MCP server. Select the file with **More connections (connections.json)**.
+
+```json
+{
+  "default": {
+    "type": "postgres",
+    "host": "db.example.com",
+    "database": "sales",
+    "user": "report_reader",
+    "password_env": "POSTGRES_REPORTS_PASSWORD"
+  }
+}
+```
+
+The PowerShell `hdbuserstore` command applies to SAP HANA. For other databases, follow your secret manager's setup
+process. Keep secret values out of `connections.json`, command arguments, and chat. For Microsoft 365, choose a
+synced folder to publish without entering an Entra client secret. See the
+[publishing setup](microsoft365-setup.md).
+
+### Keep a HANA password out of Claude Desktop
+
+The extension marks its password field sensitive. Claude Desktop's **Advanced options → Environment variables**
+can still display the stored value. SAP's secure user store keeps the password with the HANA client. The extension
+receives a connection alias through a `connections.json` file. [MCPB issue #244](https://github.com/modelcontextprotocol/mcpb/issues/244)
+
+1. Use `hdbuserstore` from the SAP HANA Client on the Windows host, as the same Windows user running Claude Desktop.
+   Use interactive mode so the password stays out of the command and its history. In this example, replace the
+   endpoint and login with your own read-only connection details. [SAP's secure user store](https://help.sap.com/docs/SAP_HANA_CLIENT/f1b440ded6144a54ada97ff95dac7adf/708e5fe0e44a4764a1b6b5ea549b88f4.html)
+
+   ```powershell
+   hdbuserstore -i SET HANA_DOCKER_READER localhost:39041 MCP_READER
+   ```
+
+2. Save a password-free `connections.json` locally and select it in the extension's **More connections** field.
+   The `default` entry is used for requests that omit a connection name. [SAP HANA SQLAlchemy dialect](https://github.com/SAP/sqlalchemy-hana#readme)
+
+   ```json
+   {
+     "default": {
+       "url": "hana://userkey=HANA_DOCKER_READER"
+     }
+   }
+   ```
+
+3. Test the connection, then clear the saved database password from the extension settings and retest. If the
+   scheduled refresh runs under another account, that account needs its own user-store key.
+
+The key supplies credentials. Configure TLS trust separately. The bundled SQLAlchemy HANA dialect drops
+extra URL query options when the URL uses `userkey=`. Verify your client's trust configuration and negotiated
+connection before relying on this route for an environment that requires TLS. [SAP certificate setup](https://help.sap.com/docs/HANA_CLOUD_DATABASE/f1b440ded6144a54ada97ff95dac7adf/a95754380f4c4c05b728524f9cd652e3.html)
+
 ## 3. Generate and open a local report
 
 - Give the runtime account write access to `RDS_HOME`, which defaults to `~/ReportDashboardStudio`. The server
