@@ -5,6 +5,10 @@ PostgreSQL, SQL Server / Azure SQL, MySQL / MariaDB, Oracle, SQLite** — or any
 **HTML dashboards, Excel workbooks, CSV extracts and printable reports**, saves them as re-runnable report specs, and
 publishes them to **OneDrive or SharePoint** with a **daily refresh**. It has 24 read-only tools and four skills.
 
+Download from [GitHub Releases](https://github.com/dineshaiacademy/claude-dashboard-builder/releases). The verified
+release process provides SHA-256 checksums, a dated dependency scan, and a software bill of materials for each
+bundle. See the [security policy and download verification steps](SECURITY.md#verify-a-download).
+
 ## What it does
 
 | Step | Tools |
