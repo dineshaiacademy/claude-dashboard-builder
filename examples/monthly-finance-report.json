@@ -1,0 +1,20 @@
+{
+  "title": "Monthly Finance Report",
+  "subtitle": "Printable report · revenue and order quality",
+  "theme": "finance",
+  "layout": "report",
+  "connection": "default",
+  "outputs": ["html", "xlsx", "csv"],
+  "publish_to": "onedrive:finance.lead@contoso.com/Reports/Monthly",
+  "archive": true,
+  "sections": [
+    {"type": "text", "title": "Purpose",
+     "text": "Monthly view of revenue by category and the status mix of orders.\n\nSource: sales database. Amounts in INR."},
+    {"type": "chart", "chart": "bar", "title": "Revenue by month",
+     "sql": "SELECT strftime('%Y-%m', order_date) AS month, ROUND(SUM(amount)) AS revenue FROM orders WHERE status <> 'Cancelled' GROUP BY 1 ORDER BY 1"},
+    {"type": "table", "title": "Revenue by category and month",
+     "sql": "SELECT strftime('%Y-%m', o.order_date) AS month, p.category, COUNT(*) AS orders, ROUND(SUM(o.amount), 2) AS revenue FROM orders o JOIN products p USING (product_id) GROUP BY 1, 2 ORDER BY 1, 2"},
+    {"type": "table", "title": "Order status mix",
+     "sql": "SELECT status, COUNT(*) AS orders, ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM orders), 1) AS pct FROM orders GROUP BY 1 ORDER BY 2 DESC"}
+  ]
+}

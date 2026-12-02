@@ -1,0 +1,31 @@
+{
+  "title": "Daily Sales Dashboard",
+  "subtitle": "Last 90 days · all regions",
+  "theme": "executive",
+  "layout": "dashboard",
+  "connection": "default",
+  "outputs": ["html", "xlsx"],
+  "publish_to": "https://contoso.sharepoint.com/sites/Sales/Shared Documents/Dashboards",
+  "archive": false,
+  "sections": [
+    {"type": "kpi", "title": "Revenue (90 days)", "format": "currency", "prefix": "₹", "compact": true,
+     "sql": "SELECT SUM(amount) FROM orders WHERE status <> 'Cancelled'"},
+    {"type": "kpi", "title": "Orders", "sql": "SELECT COUNT(*) FROM orders"},
+    {"type": "kpi", "title": "Average order value", "format": "currency", "prefix": "₹",
+     "sql": "SELECT AVG(amount) FROM orders WHERE status <> 'Cancelled'"},
+    {"type": "kpi", "title": "Cancellation rate", "format": "percent", "lower_is_better": true,
+     "sql": "SELECT AVG(CASE WHEN status = 'Cancelled' THEN 1.0 ELSE 0 END) FROM orders"},
+    {"type": "chart", "chart": "area", "title": "Revenue by week", "width": "two_thirds",
+     "sql": "SELECT strftime('%Y-W%W', order_date) AS week, ROUND(SUM(amount)) AS revenue FROM orders WHERE status <> 'Cancelled' GROUP BY 1 ORDER BY 1"},
+    {"type": "chart", "chart": "doughnut", "title": "Revenue by category", "width": "third",
+     "sql": "SELECT p.category, ROUND(SUM(o.amount)) AS revenue FROM orders o JOIN products p USING (product_id) GROUP BY 1 ORDER BY 2 DESC"},
+    {"type": "chart", "chart": "stacked_bar", "title": "Revenue by region and segment", "width": "half",
+     "sql": "SELECT c.region, ROUND(SUM(CASE WHEN c.segment='Enterprise' THEN o.amount END)) AS Enterprise, ROUND(SUM(CASE WHEN c.segment='SMB' THEN o.amount END)) AS SMB, ROUND(SUM(CASE WHEN c.segment='Retail' THEN o.amount END)) AS Retail FROM orders o JOIN customers c USING (customer_id) GROUP BY 1 ORDER BY 1"},
+    {"type": "chart", "chart": "horizontal_bar", "title": "Units by product", "width": "half",
+     "sql": "SELECT p.name, SUM(o.quantity) AS units FROM orders o JOIN products p USING (product_id) GROUP BY 1 ORDER BY 2 DESC"},
+    {"type": "table", "title": "Top 15 customers", "max_rows": 15,
+     "sql": "SELECT c.name AS customer, c.region, c.segment, COUNT(*) AS orders, ROUND(SUM(o.amount)) AS revenue FROM orders o JOIN customers c USING (customer_id) GROUP BY 1, 2, 3 ORDER BY revenue DESC LIMIT 15"},
+    {"type": "text", "title": "About this dashboard",
+     "text": "Refreshed every morning at 07:00 from the sales database.\n\nCancelled orders are excluded from revenue."}
+  ]
+}

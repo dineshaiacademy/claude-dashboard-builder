@@ -1,0 +1,47 @@
+{
+  "erp_hana": {
+    "type": "hana",
+    "host": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.hana.prod-in30.hanacloud.ondemand.com",
+    "port": 443,
+    "user": "MCP_READER",
+    "password_env": "ERP_HANA_PASSWORD",
+    "schema": "SALES"
+  },
+  "sales_pg": {
+    "type": "postgres",
+    "host": "pg.company.internal",
+    "database": "sales",
+    "user": "report_reader",
+    "password_env": "SALES_PG_PASSWORD",
+    "schema": "public"
+  },
+  "finance_sql": {
+    "type": "sqlserver",
+    "host": "finance-sql.database.windows.net",
+    "database": "FinanceDW",
+    "user": "report_reader",
+    "password_env": "FINANCE_SQL_PASSWORD",
+    "schema": "dbo"
+  },
+  "shop_mysql": {
+    "type": "mysql",
+    "host": "mysql.company.internal",
+    "database": "shop",
+    "user": "report_reader",
+    "password_env": "SHOP_MYSQL_PASSWORD"
+  },
+  "hr_oracle": {
+    "type": "oracle",
+    "host": "oracle.company.internal",
+    "database": "HRPDB",
+    "user": "REPORT_READER",
+    "password_env": "HR_ORACLE_PASSWORD"
+  },
+  "demo": {
+    "type": "sqlite",
+    "database": "examples/sample_sales.sqlite"
+  },
+  "warehouse": {
+    "url_env": "WAREHOUSE_SQLALCHEMY_URL"
+  }
+}

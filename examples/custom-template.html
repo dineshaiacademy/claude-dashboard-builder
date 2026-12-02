@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <!-- {{STYLE}} is the theme's CSS. Add your own rules after it to restyle anything. -->
+  <style>{{STYLE}}
+    .brand { display:flex; align-items:center; gap:12px; padding:14px 32px; background:#fff; border-bottom:1px solid var(--line); }
+    .brand strong { font: 700 16px/1 Poppins, Inter, sans-serif; color: var(--ink); }
+  </style>
+</head>
+<body>
+  <!-- Copy this file into your working folder's templates/ folder, edit it, and use "template": "custom-template". -->
+  <div class="brand"><strong>Your Company</strong><span class="note">Confidential · internal use</span></div>
+  <header class="top">
+    <div><h1>{{TITLE}}</h1><p class="sub">{{SUBTITLE}}</p></div>
+    <div class="meta">Data as of <strong>{{GENERATED_AT}}</strong><br>Source: {{SOURCE}}</div>
+  </header>
+  <main>
+{{CONTENT}}
+  </main>
+  <footer>Questions? Contact the reporting team.</footer>
+{{SCRIPTS}}
+</body>
+</html>
