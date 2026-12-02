@@ -1,6 +1,6 @@
 # Third-party software
 
-The `server` plugin and its Desktop extension use the [MIT License](plugins/server/LICENSE). Their Python dependencies retain their own licenses.
+The `dashboard-builder` plugin (Report & Dashboard Studio) and its Desktop extension use the [MIT License](plugins/server/LICENSE). Their Python dependencies retain their own licenses.
 
 | Component | Version | License | Shipped in the .mcpb |
 |---|---|---|---|
