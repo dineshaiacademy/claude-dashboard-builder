@@ -147,6 +147,12 @@ tests/                 offline tests
 - Bugs & feature requests: open an [issue](https://github.com/dineshaiacademy/report-dashboard-studio-claude-plugin/issues).
 - Enterprise rollout, training & custom versions: support@dineshaiacademy.com · [dineshaiacademy.com](https://dineshaiacademy.com)
 
+## Support this project
+
+If Report & Dashboard Studio saved you time, you can buy us a coffee. Your support helps us fix bugs, test new releases, and keep the plugin free and open source. Thanks for using it.
+
+[![Buy us a coffee with PayPal](https://img.shields.io/badge/Buy%20us%20a%20coffee-10233F?style=for-the-badge&logo=paypal&logoColor=F59E0B)](https://www.paypal.com/ncp/payment/BY5NCR57JDUTC)
+
 ## License
 
 The software is released under the [MIT License](LICENSE). The Dinesh AI Academy name, logo and tagline are trademarks
