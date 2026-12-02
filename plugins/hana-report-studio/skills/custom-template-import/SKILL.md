@@ -12,9 +12,9 @@ Try in this order and copy the file into the project's `templates/` folder as `<
 1. **OneDrive / SharePoint synced to the PC** - the usual case. Ask for the folder name if unknown; check
    `get_device_info` home directories (e.g. `OneDrive - <Company>`), request access with
    `device_request_folder_access`, list with `device_list_dir`, copy with `device_bash`.
-2. **Microsoft 365 / SharePoint connector** - if one is connected, search and download the file through it. If not,
-   search the connector registry (`SearchMcpRegistry` keywords: sharepoint, onedrive, microsoft 365) and offer it with
-   `SuggestConnectors`; the `ms-graph-mcp` plugin's app-setup skill can also configure Graph access.
+2. **Microsoft 365 / SharePoint connector** - if one is connected and supports transferring the HTML file,
+   search and download it through that connector. Otherwise use a locally downloaded copy or an attachment.
+   The reporting engine uses the local copy in `templates/` during refresh.
 3. **Attachment** - ask the user to attach the .html (and any CSS/images it references).
 If the template references local CSS/JS/images, copy them alongside; inline small CSS files into the HTML so the
 dashboard stays a single file.

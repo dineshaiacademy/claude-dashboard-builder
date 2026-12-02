@@ -31,12 +31,15 @@ chunked SAP HANA extracts, formatted Excel workbooks, seven dashboard templates,
 workbook reuse, and scheduled refresh. The [custom template example](plugins/hana-report-studio/examples/custom-template/)
 includes the source HTML, slot mappings, and a report spec.
 
-The plugin runs its own Python engine. Its README lists the runtime requirements and optional SAP HANA and
-Microsoft 365 connectors. Its manifest identifies it as proprietary.
+The plugin runs its own Python engine. The Microsoft 365 connector is optional for fetching a cloud-hosted HTML
+template. An attached HTML file or a template in an accessible local or synced folder works too. Its manifest
+identifies it as proprietary.
 
 ## Install as a Claude plugin (Claude Code / Cowork)
 
-Requires [uv](https://docs.astral.sh/uv/getting-started/installation/) (it provides Python and the packages).
+Requires [uv](https://docs.astral.sh/uv/getting-started/installation/) on the `PATH` that Claude sees. uv resolves
+the Python environment and packages. See the [runtime and preflight checklist](plugins/server/docs/runtime-requirements.md)
+for database drivers, network access, publishing, and scheduled refresh.
 From PowerShell in this repository, add the local marketplace and run the install command for each plugin you want.
 
 ```powershell
@@ -45,7 +48,7 @@ claude plugin install dashboard-builder@dinesh-ai-academy
 claude plugin install hana-report-studio@dinesh-ai-academy
 ```
 
-For Report & Dashboard Studio (`server`), set the connection as environment variables before starting Claude
+For Report & Dashboard Studio (`dashboard-builder`), set the connection as environment variables before starting Claude
 (or put them in your shell profile), then restart:
 
 | Variable | Example |
@@ -58,7 +61,7 @@ For Report & Dashboard Studio (`server`), set the connection as environment vari
 | `RDS_DB_URL` | instead of the above: any SQLAlchemy URL |
 | `RDS_CONNECTIONS_FILE` | optional JSON with more named connections ([example](plugins/server/examples/connections.example.json)) |
 | `RDS_HOME` | working folder for specs and outputs (default `~/ReportDashboardStudio`) |
-| `RDS_PUBLISH_TO` | default destination: SharePoint/OneDrive URL, `onedrive:user@company.com/Folder`, or a synced folder |
+| `RDS_PUBLISH_TO` | local synced folder path or a direct SharePoint library URL for Microsoft Graph |
 | `RDS_M365_TENANT_ID` / `RDS_M365_CLIENT_ID` / `RDS_M365_CLIENT_SECRET` | only for upload through Microsoft Graph |
 
 ## Install the Claude Desktop extension (.mcpb)
@@ -90,9 +93,18 @@ and a [monthly finance report](plugins/server/examples/monthly-finance-report.js
 
 ## Publishing and daily refresh
 
-- **Synced folder** (no setup): publish to your OneDrive / synced SharePoint folder; the OneDrive app uploads it.
-- **Microsoft Graph** (unattended, works on a server): an Entra app registration with `Sites.Selected` (recommended),
-  `Sites.ReadWrite.All` or `Files.ReadWrite.All`. Follow the [Microsoft 365 setup guide](plugins/server/docs/microsoft365-setup.md).
+**Claude's Microsoft 365 connector is optional and isn't used by `dashboard-builder` for publishing.** You can build
+and save reports locally without a Microsoft account. Choose a publishing method only when you want to upload them.
+
+- **Synced folder** — give the plugin the local path. It copies the file, and the signed-in OneDrive sync app uploads
+  it. The publishing machine needs access to the synced folder and the account needs write access in Microsoft 365.
+- **Direct Microsoft Graph upload** — give the plugin the SharePoint library URL and configure an Entra app with a
+  tenant ID, client ID, client secret, and admin-approved application access. This works independently of a signed-in
+  OneDrive app. For v1.0.0, use a synced folder for a user's OneDrive, or see the OneDrive Graph connection-check
+  limitation in the [Microsoft 365 setup guide](plugins/server/docs/microsoft365-setup.md).
+- **Existing Microsoft 365 connector** — use it as a separate step in the same Claude session if its file-write tools
+  are enabled and it can send the generated file. Build locally first, then ask Claude to send it to the named folder.
+  See the [connector workflow](plugins/server/docs/microsoft365-setup.md#using-an-existing-microsoft-365-connector).
 - **Daily refresh:** saved specs live in `<working folder>/reports/`. Claude gives you the exact Windows Task Scheduler
   or cron command (`get_refresh_schedule`); the scheduler runs the server with `--refresh-all`, using settings from
   `<working folder>/refresh.env` (you type the passwords into it yourself). Each run re-queries the data, rewrites the

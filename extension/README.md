@@ -22,6 +22,14 @@ Turn your database into finished reports and HTML dashboards with Claude. Built 
 The first use of PostgreSQL, SQL Server, Oracle or SAP HANA downloads that database driver once (needs internet).
 SAP's `hdbcli` driver is under SAP's own license terms.
 
+## OneDrive and SharePoint setup
+
+Local reports work without Microsoft 365. For a synced folder, enter its local path and let the signed-in OneDrive
+app upload the files. For direct SharePoint publishing, configure an Entra app with the tenant ID, client ID, client
+secret, and administrator-approved access to the site. The extension publishes independently of Claude's Microsoft
+365 connector. Scheduled jobs need their own environment settings. See the
+[Microsoft 365 publishing guide](https://github.com/dineshaiacademy/claude-dashboard-builder/blob/main/plugins/server/docs/microsoft365-setup.md).
+
 ## Safety
 
 Use a database login that can only `SELECT`. Never use an admin login.

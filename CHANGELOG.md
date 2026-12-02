@@ -6,6 +6,10 @@ the GitHub release with the [release template](releases/RELEASE_TEMPLATE.md).
 
 ## Unreleased
 
+- Documented runtime dependencies and preflight checks for `dashboard-builder`, the Desktop extension, and the HANA
+  Report Studio plugin. Explained synced-folder publishing, direct Microsoft Graph, the optional Claude connector
+  handoff, and the v1.0.0 Graph drive-check limitation.
+
 ## 1.0.0
 
 ### Products and upgrade details

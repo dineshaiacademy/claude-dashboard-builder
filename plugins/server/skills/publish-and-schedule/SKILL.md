@@ -11,16 +11,20 @@ description: Publish reports and dashboards to OneDrive or SharePoint and set up
 |---|---|---|
 | Synced folder (simplest) | `C:\Users\anu\OneDrive - Contoso\Reports` or the synced SharePoint library folder | OneDrive app signed in on this computer |
 | SharePoint library via Microsoft Graph | `https://contoso.sharepoint.com/sites/Finance/Shared Documents/Reports` | Entra app: tenant ID, client ID, secret |
-| OneDrive for Business via Graph | `onedrive:anu@contoso.com/Reports` or its `-my.sharepoint.com/personal/...` URL | Entra app with Files.ReadWrite.All |
+| Existing Microsoft 365 connector | Named library/folder in a Claude session | Connector file-write access and a session that can send the generated file |
 
-For the Graph options run `test_microsoft365(destination)` first. If it is not set up, point the user to
-`docs/microsoft365-setup.md` (least privilege: **Sites.Selected** granted on just that site). If an
-`ms-graph-app-setup` skill is available, it can walk them through the app registration.
+For a user's OneDrive, prefer the synced folder. The v1.0.0 direct Graph connection check uses drive metadata, which
+Microsoft documents as unsupported with app-only access. For direct SharePoint upload, follow
+`docs/microsoft365-setup.md` for app-only Graph setup and a test upload. A successful `test_microsoft365(destination)`
+alone doesn't demonstrate write access to the destination folder.
 
 ## 2. Publish
 
 - Put `"publish_to": "<destination>"` in the spec, then `build_dashboard(spec, save=true, publish=true)`, or
 - `publish_file(file, destination)` for a file that already exists.
+- For the connector route, build with `publish=false`. Use the connector's own file-write tool in Claude if it can
+  send that file and write to the selected folder. The operating-system scheduler uses the built-in synced-folder or
+  direct Graph route.
 - The file name stays the same every day, so the SharePoint/OneDrive link the team bookmarks keeps working.
   Set `"archive": true` to also keep a dated copy locally.
 - SharePoint usually downloads `.html` files instead of rendering them in the browser. Tell the user: open it from

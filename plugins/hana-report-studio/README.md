@@ -16,9 +16,18 @@ and keep them fresh every day, without any data passing through the chat.
 | **daily-refresh** | Windows Task Scheduler (or cron) job with retries and logs, plus optional Claude check-ins on failures. |
 
 ## Requirements
-- Python 3.9+ on the machine that runs refreshes. `setup.cmd` installs: hdbcli, pandas, pyarrow, openpyxl, xlsxwriter, pyyaml, keyring.
-- Network access from that machine to SAP HANA (on-prem SQL port or HANA Cloud 443).
-- Optional: SAP HANA MCP server (metadata discovery), Microsoft 365/SharePoint connector (templates from SharePoint).
+- Python 3.9+ with pip on the refresh machine. `setup.cmd` creates a virtual environment and installs `hdbcli`,
+  `pandas`, `pyarrow`, `openpyxl`, `xlsxwriter`, `pyyaml`, and `keyring`. On macOS/Linux, install the generated
+  project's `requirements.txt` into the Python environment used by `refresh.sh`.
+- For SAP HANA, the refresh host must reach the HANA SQL endpoint. Use the actual SQL port for on-premises systems
+  or port 443 for HANA Cloud. Provide a read-only account using `hdbuserstore` or the engine's local credential setup.
+  For an alternate SQLAlchemy source, also install SQLAlchemy and its database driver in the refresh environment.
+  For Excel, CSV, and SQLite, the runtime account needs read access to the source files.
+- Give the refresh account write access to the report project, including its staging, output, and log folders.
+  For scheduled runs, test from the same account and Python environment used by Task Scheduler or cron.
+- The SAP HANA MCP server is optional for metadata discovery. The Microsoft 365 connector is optional for retrieving
+  a cloud-hosted template when it supports that file. A local copy, a synced folder, or an HTML attachment also works.
+  The report engine reads the template from the project folder during refresh.
 
 ## Try it
 Ask Claude: *"Show me the retail dashboard templates with demo data"* or *"Build a daily store performance
