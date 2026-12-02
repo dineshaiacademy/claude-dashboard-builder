@@ -1,0 +1,119 @@
+diff --git a/.claude-plugin/marketplace.json b/.claude-plugin/marketplace.json
+index 65b7c28..f0d2ba4 100644
+--- a/.claude-plugin/marketplace.json
++++ b/.claude-plugin/marketplace.json
+@@ -10,7 +10,7 @@
+   },
+   "plugins": [
+     {
+-      "name": "server",
++      "name": "dashboard-builder",
+       "source": "./plugins/server",
+       "description": "Reports and HTML dashboards from any SQL database, published to OneDrive / SharePoint with daily refresh.",
+       "version": "1.0.0",
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index 8560bee..8440f19 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -8,7 +8,7 @@ The official repository is **maintained by Dinesh AI Academy**, and changes to i
+ 
+ - **Pull requests to this repository are limited to collaborators**, so outside pull requests can't be opened here.
+ - **Bug reports and feature requests are welcome** — please open an
+-  [issue](https://github.com/dineshaiacademy/server-claude-plugin/issues) with clear steps, the
++  [issue](https://github.com/dineshaiacademy/claude-dashboard-builder/issues) with clear steps, the
+   plugin/extension version, your database type, your OS and your Claude app version.
+ - **Security issues** must be reported privately — see [SECURITY.md](SECURITY.md).
+ - For partnerships, enterprise customisation or training, contact
+diff --git a/README.md b/README.md
+index 9013407..4cee083 100644
+--- a/README.md
++++ b/README.md
+@@ -41,7 +41,7 @@ From PowerShell in this repository, add the local marketplace and run the instal
+ 
+ ```powershell
+ claude plugin marketplace add "$((Get-Location).Path)"
+-claude plugin install server@dinesh-ai-academy
++claude plugin install dashboard-builder@dinesh-ai-academy
+ claude plugin install hana-report-studio@dinesh-ai-academy
+ ```
+ 
+@@ -122,12 +122,12 @@ It builds all four targets into `dist/<version>/` with a `SHA256SUMS.txt`; pass
+ 
+ | Target | Bundle for version 1.0.0 |
+ |---|---|
+-| Windows x64 | `server-1.0.0-windows.mcpb` |
+-| macOS Apple Silicon | `server-1.0.0-mac-arm.mcpb` |
+-| macOS Intel | `server-1.0.0-mac-intel.mcpb` |
+-| Linux x86-64 | `server-1.0.0-linux.mcpb` |
++| Windows x64 | `dashboard-builder-1.0.0-windows.mcpb` |
++| macOS Apple Silicon | `dashboard-builder-1.0.0-mac-arm.mcpb` |
++| macOS Intel | `dashboard-builder-1.0.0-mac-intel.mcpb` |
++| Linux x86-64 | `dashboard-builder-1.0.0-linux.mcpb` |
+ 
+-The builder reads its version from `version=` in `server/rds_mcp_server.py`. For a release: bump the
++The builder reads its version from `version=` in `plugins/server/server/rds_mcp_server.py`. For a release: bump the
+ version, add a `CHANGELOG.md` entry, build, verify against `SHA256SUMS.txt`, commit, and create a GitHub release
+ (tag `v1.0.0`) with the `.mcpb` files and `SHA256SUMS.txt` attached. `dist/` is Git-ignored.
+ 
+@@ -151,7 +151,7 @@ tests/                       offline tests
+ ## Security & support
+ 
+ - Report a vulnerability privately — see [SECURITY.md](SECURITY.md). Never post credentials or hostnames in public issues.
+-- Bugs & feature requests: open an [issue](https://github.com/dineshaiacademy/server-claude-plugin/issues).
++- Bugs & feature requests: open an [issue](https://github.com/dineshaiacademy/claude-dashboard-builder/issues).
+ - Enterprise rollout, training & custom versions: support@dineshaiacademy.com · [dineshaiacademy.com](https://dineshaiacademy.com)
+ 
+ ## Support this project
+diff --git a/plugins/server/.claude-plugin/plugin.json b/plugins/server/.claude-plugin/plugin.json
+index 2fccf58..39c1808 100644
+--- a/plugins/server/.claude-plugin/plugin.json
++++ b/plugins/server/.claude-plugin/plugin.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "server",
++  "name": "dashboard-builder",
+   "version": "1.0.0",
+   "description": "Build any report or HTML dashboard from SAP HANA, PostgreSQL, SQL Server, MySQL, Oracle or SQLite, and publish it to OneDrive or SharePoint with a daily refresh. Read-only.",
+   "author": {
+@@ -7,8 +7,8 @@
+     "email": "support@dineshaiacademy.com",
+     "url": "https://dineshaiacademy.com"
+   },
+-  "homepage": "https://github.com/dineshaiacademy/server-claude-plugin",
+-  "repository": "https://github.com/dineshaiacademy/server-claude-plugin",
++  "homepage": "https://github.com/dineshaiacademy/claude-dashboard-builder",
++  "repository": "https://github.com/dineshaiacademy/claude-dashboard-builder",
+   "license": "MIT",
+   "keywords": ["dashboard", "report", "sql", "sap-hana", "postgres", "sql-server", "mysql", "oracle", "onedrive", "sharepoint", "excel", "mcp"]
+ }
+diff --git a/setup/build_mcpb.py b/setup/build_mcpb.py
+index 8d2ba84..cbb62c6 100644
+--- a/setup/build_mcpb.py
++++ b/setup/build_mcpb.py
+@@ -58,7 +58,7 @@ HOMEPAGE = "https://dineshaiacademy.com"
+ SUPPORT = "mailto:support@dineshaiacademy.com"
+ COFFEE_URL = "https://www.paypal.com/ncp/payment/BY5NCR57JDUTC"
+ PRIVACY = "https://dineshaiacademy.com/privacy-policy.html"
+-REPO = "https://github.com/dineshaiacademy/server-claude-plugin"
++REPO = "https://github.com/dineshaiacademy/claude-dashboard-builder"
+ USER_ENV = {"RDS_DB_TYPE": "db_type", "RDS_DB_HOST": "host", "RDS_DB_PORT": "port", "RDS_DB_NAME": "database",
+             "RDS_DB_USER": "user", "RDS_DB_PASSWORD": "password", "RDS_DB_SCHEMA": "schema",
+             "RDS_DB_ENCRYPT": "encrypt", "RDS_CONNECTIONS_FILE": "connections_file", "RDS_HOME": "home",
+@@ -105,7 +105,7 @@ def manifest(platform: str, command: str, tools: list[dict]) -> dict:
+     env = {key: f"${{user_config.{name}}}" for key, name in USER_ENV.items()}
+     return {
+         "manifest_version": "0.3",
+-        "name": "server",
++        "name": "dashboard-builder",
+         "display_name": "Report & Dashboard Studio",
+         "version": VERSION,
+         "description": f"Build reports and HTML dashboards from SAP HANA, PostgreSQL, SQL Server, MySQL, Oracle and "
+@@ -308,7 +308,7 @@ def archive_checksums(release: Path) -> dict[str, str]:
+ 
+ def build_release(uv: str, release: Path, wanted: list[str]) -> None:
+     checksums = archive_checksums(release)
+-    planned = {target: f"server-{VERSION}-{target}.mcpb" for target in wanted}
++    planned = {target: f"dashboard-builder-{VERSION}-{target}.mcpb" for target in wanted}
+     missing = {target: name for target, name in planned.items() if name not in checksums}
+     for name in planned.values():
+         if name in checksums:

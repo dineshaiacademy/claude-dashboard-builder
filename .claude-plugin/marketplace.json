@@ -10,7 +10,7 @@
   },
   "plugins": [
     {
-      "name": "server",
+      "name": "dashboard-builder",
       "source": "./plugins/server",
       "description": "Reports and HTML dashboards from any SQL database, published to OneDrive / SharePoint with daily refresh.",
       "version": "1.0.0",

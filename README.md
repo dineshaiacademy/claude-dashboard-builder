@@ -41,7 +41,7 @@ From PowerShell in this repository, add the local marketplace and run the instal
 
 ```powershell
 claude plugin marketplace add "$((Get-Location).Path)"
-claude plugin install server@dinesh-ai-academy
+claude plugin install dashboard-builder@dinesh-ai-academy
 claude plugin install hana-report-studio@dinesh-ai-academy
 ```
 
@@ -122,12 +122,12 @@ It builds all four targets into `dist/<version>/` with a `SHA256SUMS.txt`; pass 
 
 | Target | Bundle for version 1.0.0 |
 |---|---|
-| Windows x64 | `server-1.0.0-windows.mcpb` |
-| macOS Apple Silicon | `server-1.0.0-mac-arm.mcpb` |
-| macOS Intel | `server-1.0.0-mac-intel.mcpb` |
-| Linux x86-64 | `server-1.0.0-linux.mcpb` |
+| Windows x64 | `dashboard-builder-1.0.0-windows.mcpb` |
+| macOS Apple Silicon | `dashboard-builder-1.0.0-mac-arm.mcpb` |
+| macOS Intel | `dashboard-builder-1.0.0-mac-intel.mcpb` |
+| Linux x86-64 | `dashboard-builder-1.0.0-linux.mcpb` |
 
-The builder reads its version from `version=` in `server/rds_mcp_server.py`. For a release: bump the
+The builder reads its version from `version=` in `plugins/server/server/rds_mcp_server.py`. For a release: bump the
 version, add a `CHANGELOG.md` entry, build, verify against `SHA256SUMS.txt`, commit, and create a GitHub release
 (tag `v1.0.0`) with the `.mcpb` files and `SHA256SUMS.txt` attached. `dist/` is Git-ignored.
 
@@ -151,7 +151,7 @@ tests/                       offline tests
 ## Security & support
 
 - Report a vulnerability privately — see [SECURITY.md](SECURITY.md). Never post credentials or hostnames in public issues.
-- Bugs & feature requests: open an [issue](https://github.com/dineshaiacademy/server-claude-plugin/issues).
+- Bugs & feature requests: open an [issue](https://github.com/dineshaiacademy/claude-dashboard-builder/issues).
 - Enterprise rollout, training & custom versions: support@dineshaiacademy.com · [dineshaiacademy.com](https://dineshaiacademy.com)
 
 ## Support this project

@@ -58,7 +58,7 @@ HOMEPAGE = "https://dineshaiacademy.com"
 SUPPORT = "mailto:support@dineshaiacademy.com"
 COFFEE_URL = "https://www.paypal.com/ncp/payment/BY5NCR57JDUTC"
 PRIVACY = "https://dineshaiacademy.com/privacy-policy.html"
-REPO = "https://github.com/dineshaiacademy/server-claude-plugin"
+REPO = "https://github.com/dineshaiacademy/claude-dashboard-builder"
 USER_ENV = {"RDS_DB_TYPE": "db_type", "RDS_DB_HOST": "host", "RDS_DB_PORT": "port", "RDS_DB_NAME": "database",
             "RDS_DB_USER": "user", "RDS_DB_PASSWORD": "password", "RDS_DB_SCHEMA": "schema",
             "RDS_DB_ENCRYPT": "encrypt", "RDS_CONNECTIONS_FILE": "connections_file", "RDS_HOME": "home",
@@ -105,7 +105,7 @@ def manifest(platform: str, command: str, tools: list[dict]) -> dict:
     env = {key: f"${{user_config.{name}}}" for key, name in USER_ENV.items()}
     return {
         "manifest_version": "0.3",
-        "name": "server",
+        "name": "dashboard-builder",
         "display_name": "Report & Dashboard Studio",
         "version": VERSION,
         "description": f"Build reports and HTML dashboards from SAP HANA, PostgreSQL, SQL Server, MySQL, Oracle and "
@@ -308,7 +308,7 @@ def archive_checksums(release: Path) -> dict[str, str]:
 
 def build_release(uv: str, release: Path, wanted: list[str]) -> None:
     checksums = archive_checksums(release)
-    planned = {target: f"server-{VERSION}-{target}.mcpb" for target in wanted}
+    planned = {target: f"dashboard-builder-{VERSION}-{target}.mcpb" for target in wanted}
     missing = {target: name for target, name in planned.items() if name not in checksums}
     for name in planned.values():
         if name in checksums:

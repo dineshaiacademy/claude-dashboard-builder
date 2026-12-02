@@ -8,7 +8,7 @@ The official repository is **maintained by Dinesh AI Academy**, and changes to i
 
 - **Pull requests to this repository are limited to collaborators**, so outside pull requests can't be opened here.
 - **Bug reports and feature requests are welcome** — please open an
-  [issue](https://github.com/dineshaiacademy/server-claude-plugin/issues) with clear steps, the
+  [issue](https://github.com/dineshaiacademy/claude-dashboard-builder/issues) with clear steps, the
   plugin/extension version, your database type, your OS and your Claude app version.
 - **Security issues** must be reported privately — see [SECURITY.md](SECURITY.md).
 - For partnerships, enterprise customisation or training, contact
