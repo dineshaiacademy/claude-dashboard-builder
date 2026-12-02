@@ -1,0 +1,65 @@
+name: Verified release build
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHONUNBUFFERED: '1'
+      UV_PYTHON: '3.12'
+    steps:
+      - name: Check out the tagged source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install uv
+        run: python -m pip install uv==0.11.33
+      - name: Check release version and run tests
+        shell: bash
+        run: |
+          version=$(python -c 'import sys; sys.path.insert(0, "setup"); import build_mcpb; print(build_mcpb.VERSION)')
+          test "$GITHUB_REF_NAME" = "v$version"
+          echo "DIST=dist/$version" >> "$GITHUB_ENV"
+          uv run --no-project --with-requirements plugins/server/requirements.txt python -m unittest discover -s tests -v
+      - name: Build bundles and audit packaged dependencies
+        shell: bash
+        run: |
+          uv run setup/build_mcpb.py
+          python setup/audit_release.py "$DIST"
+      - name: Smoke-test the Linux bundle with its packaged dependencies
+        shell: bash
+        run: |
+          uv run --no-project --with-requirements plugins/server/requirements.txt \
+            python setup/smoke_bundle.py "$DIST/"*-linux.mcpb
+      - name: Attest the bundles and their security evidence
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: |
+            ${{ env.DIST }}/*.mcpb
+            ${{ env.DIST }}/*.sbom.cdx.json
+            ${{ env.DIST }}/SECURITY-SCAN.json
+            ${{ env.DIST }}/SHA256SUMS.txt
+      - name: Upload the verified release files
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dashboard-builder-${{ github.ref_name }}
+          path: |
+            ${{ env.DIST }}/*.mcpb
+            ${{ env.DIST }}/*.sbom.cdx.json
+            ${{ env.DIST }}/SECURITY-SCAN.json
+            ${{ env.DIST }}/SHA256SUMS.txt
+          if-no-files-found: error

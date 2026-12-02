@@ -66,8 +66,8 @@ For Report & Dashboard Studio (`dashboard-builder`), set the connection as envir
 
 ## Install the Claude Desktop extension (.mcpb)
 
-1. Get the `.mcpb` for your computer from the latest release — Windows x64, macOS Apple Silicon, macOS Intel or
-   Linux x86-64 — or build it (below). Install **Python 3.11 to 3.14** with pip, available on your PATH as `python`
+1. Get your `.mcpb` from the latest release for Windows x64, macOS Apple Silicon, or Linux x86-64.
+   Install **Python 3.11 to 3.14** with pip, available on your PATH as `python`
    on Windows or `python3` on macOS and Linux.
 2. In Claude Desktop, open **Settings → Extensions → Advanced settings → Install Extension**, choose the `.mcpb`, and
    follow the prompts.
@@ -129,15 +129,17 @@ Install uv, then run this command from the repository root on Windows, macOS, or
 uv run setup/build_mcpb.py
 ```
 
-It builds all four targets into `dist/<version>/` with a `SHA256SUMS.txt`. Pass target names to build a subset
+It builds the supported release targets into `dist/<version>/` with a `SHA256SUMS.txt`. Pass target names to build a subset
 (`uv run setup/build_mcpb.py windows mac-arm`).
 
-| Target | Bundle for version 1.0.0 |
+| Target | Bundle for version 1.0.1 |
 |---|---|
-| Windows x64 | `dashboard-builder-1.0.0-windows.mcpb` |
-| macOS Apple Silicon | `dashboard-builder-1.0.0-mac-arm.mcpb` |
-| macOS Intel | `dashboard-builder-1.0.0-mac-intel.mcpb` |
-| Linux x86-64 | `dashboard-builder-1.0.0-linux.mcpb` |
+| Windows x64 | `dashboard-builder-1.0.1-windows.mcpb` |
+| macOS Apple Silicon | `dashboard-builder-1.0.1-mac-arm.mcpb` |
+| Linux x86-64 | `dashboard-builder-1.0.1-linux.mcpb` |
+
+The v1.0.0 Intel Mac download contains a dependency with known advisories. Intel Mac bundles are paused pending a
+patched build. See [the security policy](SECURITY.md#intel-mac-v100).
 
 ### Build a new version
 
@@ -150,8 +152,9 @@ Follow the [GitHub release guide](releases/RELEASE_GUIDE.md) for the full build,
 3. Run `uv run setup/build_mcpb.py` and check the files against `dist/<version>/SHA256SUMS.txt`. Use
    `Get-FileHash -Algorithm SHA256 <file>` on Windows or `shasum -a 256 -c SHA256SUMS.txt` from the version folder
    on macOS or Linux.
-4. For a GitHub release, tag the source `v<version>`. Attach the four bundles and `SHA256SUMS.txt` from
-   `dist/<version>/`.
+4. For a GitHub release, tag the source `v<version>` and wait for **Verified release build**. Use that run's artifact
+   files as the release assets. The run checks the bundled dependencies and attests the files, including the scan
+   report and each bundle's software bill of materials.
 
 The builder takes the version from the MCP server and uses it in the bundle manifest, filename, and output folder.
 Re-running the same version verifies the archived files and builds any missing targets. Bump the version to release

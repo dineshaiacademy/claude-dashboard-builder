@@ -9,9 +9,10 @@ own Python engine and dependency list.
 | Installation | Requirements |
 |---|---|
 | Claude plugin | Claude with permission to load the plugin and start a local MCP server. Put `uv` on the `PATH` Claude sees. Use a compatible CPython interpreter, preferably 3.12 for a fresh setup. uv resolves the environment from `requirements.txt`. Allow access to the configured Python package index during setup, or provide an existing cache. |
-| Claude Desktop extension | Choose the `.mcpb` for Windows x64, macOS Apple Silicon, macOS Intel, or Linux x86-64. Install compatible CPython 3.11–3.14 with pip. Match the architecture of the bundle. Ensure `python` on Windows or `python3` on macOS/Linux resolves to that interpreter from Claude Desktop. The core packages come bundled. |
+| Claude Desktop extension | Choose the `.mcpb` for Windows x64, macOS Apple Silicon, or Linux x86-64. Intel Mac bundles are paused pending a patched build. Install compatible CPython 3.11–3.14 with pip. Match the architecture of the bundle. Ensure `python` on Windows or `python3` on macOS/Linux resolves to that interpreter from Claude Desktop. The core packages come bundled. |
 
-The MCP server uses `mcp`, SQLAlchemy, `openpyxl`, and `PyMySQL`. The pinned versions are in
+The MCP server uses `mcp`, SQLAlchemy, `openpyxl`, and `PyMySQL`. The security-sensitive transitive dependency
+`cryptography` is also pinned. The pinned versions are in
 [requirements.txt](../requirements.txt). `uv --version` and `uv run --no-project python --version` help diagnose
 the plugin setup. For Desktop, check `python --version` or `python3 --version` and the corresponding `-m pip --version`.
 Restart Claude after changing `PATH` or the plugin's environment variables.

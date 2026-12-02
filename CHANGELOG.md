@@ -6,6 +6,25 @@ the GitHub release with the [release template](releases/RELEASE_TEMPLATE.md).
 
 ## Unreleased
 
+## 1.0.1
+
+### Security and release verification
+
+- Pinned `cryptography` to `51.0.0` for the plugin and bundle builds. The v1.0.0 Intel Mac bundle selected
+  `48.0.1` and matched three upstream advisories. Use [CVE-2026-69247](https://github.com/advisories/GHSA-g6cj-pr64-35w5),
+  [CVE-2026-69248](https://github.com/advisories/GHSA-m2h6-j472-rp4c), and
+  [CVE-2026-69249](https://github.com/advisories/GHSA-jwv3-5hgf-82ww) for advisory scope and fixed versions.
+- The release targets are Windows x64, macOS Apple Silicon, and Linux x86-64. The published Intel Mac download
+  is paused until a bundle with the patched dependency passes testing on that architecture. Use Python 3.11–3.14
+  with the bundle for your platform.
+- The GitHub Actions release build checks SHA-256, inventories the packaged Python dependencies, queries OSV, and
+  stops on any advisory match. A passing run produces per-bundle CycloneDX SBOMs, a dated security scan report, and
+  GitHub build attestations. The attestation links the files to the workflow and tagged commit.
+- Upgrade by installing the v1.0.1 `.mcpb` for your platform. The extension ID, database settings, and report spec
+  format are the same as v1.0.0. Verify the bundle against the release's `SHA256SUMS.txt` before installing.
+
+### Documentation
+
 - Documented runtime dependencies and preflight checks for `dashboard-builder`, the Desktop extension, and the HANA
   Report Studio plugin. Explained synced-folder publishing, direct Microsoft Graph, the optional Claude connector
   handoff, and the v1.0.0 Graph drive-check limitation.

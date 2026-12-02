@@ -38,7 +38,7 @@ from mcp.server.mcpserver import MCPServer  # mcp 2.x (was FastMCP in 1.x)
 from mcp.server.mcpserver.exceptions import ToolError  # message reaches Claude; other exceptions are hidden
 
 _PRODUCT = "Report & Dashboard Studio"
-_VERSION = "1.0.0"
+_VERSION = "1.0.1"
 _WHERE = "Claude Desktop > Settings > Extensions > Report & Dashboard Studio > Configure (or the plugin's env settings)"
 _RESTART = "quit Claude completely and open it again"
 HERE = Path(__file__).resolve().parent
@@ -374,7 +374,7 @@ mcp = MCPServer(
         "accepted. Use only numbers returned by the tools. Chart SQL: first column = labels, each further numeric "
         "column = one series. KPI SQL: one row, first column = the value. Ask before publishing to a shared location."),
     website_url="https://dineshaiacademy.com",
-    version="1.0.0",
+    version=_VERSION,
 )
 
 

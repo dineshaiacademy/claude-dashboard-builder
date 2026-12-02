@@ -1,6 +1,6 @@
 # Report & Dashboard Studio v{{VERSION}}
 
-<!-- Replace {{VERSION}} with MAJOR.MINOR.PATCH. Copy the relevant entries from CHANGELOG.md. Remove this comment and the example section before publishing. -->
+<!-- Replace {{VERSION}} with MAJOR.MINOR.PATCH. Copy the relevant entries from CHANGELOG.md. Include only the verified target bundles for this version. Remove this comment and the example section before publishing. -->
 
 ## What's changed
 
@@ -16,6 +16,8 @@
 | Linux x86-64 | `dashboard-builder-{{VERSION}}-linux.mcpb` |
 
 Download the bundle for your platform and compare its SHA-256 hash with `SHA256SUMS.txt` in the release assets.
+Review `SECURITY-SCAN.json` and the bundle's `.sbom.cdx.json`. Verify build provenance with
+`gh attestation verify <bundle-file> --repo dineshaiacademy/claude-dashboard-builder`.
 
 ## Install or upgrade
 

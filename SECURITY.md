@@ -21,6 +21,22 @@ timeline after assessment.
 
 Only the **latest release** receives security fixes. Please keep the plugin updated.
 
+## Intel Mac v1.0.0
+
+The Intel Mac bundle includes `cryptography` 48.0.1, which is affected by
+[CVE-2026-69247](https://github.com/advisories/GHSA-g6cj-pr64-35w5),
+[CVE-2026-69248](https://github.com/advisories/GHSA-m2h6-j472-rp4c), and
+[CVE-2026-69249](https://github.com/advisories/GHSA-jwv3-5hgf-82ww). Extension-level impact has not been verified.
+Wait for a verified patched Intel build. Windows x64, Apple Silicon, and Linux x86-64 are the current release targets.
+
+## Verify a download
+
+Download bundles from the [official GitHub releases](https://github.com/dineshaiacademy/claude-dashboard-builder/releases)
+and compare SHA-256 hashes with `SHA256SUMS.txt`. For releases built by the **Verified release build** workflow,
+use `gh attestation verify <bundle-file> --repo dineshaiacademy/claude-dashboard-builder` to verify build provenance.
+Read `SECURITY-SCAN.json` for the scan date, covered bundle hashes, and its scope. Each bundle also has a
+`.sbom.cdx.json` file listing the Python package versions it contains.
+
 ## Handling of credentials
 
 - Database and Microsoft 365 credentials are entered in Claude Desktop's extension settings or environment

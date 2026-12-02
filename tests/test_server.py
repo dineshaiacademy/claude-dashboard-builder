@@ -14,6 +14,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "plugins" / "server"
@@ -29,6 +31,7 @@ sys.path.insert(0, str(PLUGIN / "server"))
 sys.path.insert(0, str(ROOT / "setup"))
 
 import build_mcpb  # noqa: E402
+import audit_release  # noqa: E402
 import rds_mcp_server as server  # noqa: E402
 from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 
@@ -178,6 +181,22 @@ class Publishing(unittest.TestCase):
 
 
 class Packaging(unittest.TestCase):
+    def test_release_audit_reports_matches_and_blocks_release(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            name = f"dashboard-builder-{build_mcpb.VERSION}-windows.mcpb"
+            with ZipFile(folder / name, "w") as bundle:
+                bundle.writestr("manifest.json", json.dumps({"version": build_mcpb.VERSION,
+                                                             "compatibility": {"platforms": ["win32"]}}))
+                bundle.writestr("server/lib/example-1.0.dist-info/METADATA", "Name: Example\nVersion: 1.0\n")
+            with patch.object(audit_release, "archive_checksums", return_value={name: "f" * 64}), \
+                    patch.object(audit_release, "scan", return_value=[{"name": "example", "version": "1.0",
+                                                                      "advisories": ["test-advisory"]}]) as scan:
+                self.assertEqual(audit_release.audit(folder, ["windows"]), 1)
+            scan.assert_called_once_with([("example", "1.0")])
+            report = json.loads((folder / "SECURITY-SCAN.json").read_text(encoding="utf-8"))
+            self.assertEqual(report["findings"][0]["advisories"], ["test-advisory"])
+
     def test_tool_list(self):
         names = [t.name for t in asyncio.run(server.mcp.list_tools())]
         self.assertEqual(len(names), 24)

@@ -5,7 +5,7 @@
 """Build and archive the Claude Desktop extension (.mcpb) from any supported build host.
 
 Run from the project root:
-  uv run setup/build_mcpb.py                   all four bundles
+  uv run setup/build_mcpb.py                   all release targets
   uv run setup/build_mcpb.py windows mac-arm   only those
 Outputs are archived by version in dist/<version>/ alongside SHA256SUMS.txt.
 
@@ -52,6 +52,7 @@ TARGETS = {
     "mac-intel": ("darwin", "x86_64-apple-darwin", "python3"),
     "linux": ("linux", "x86_64-manylinux2014", "python3"),
 }
+RELEASE_TARGETS = ("windows", "mac-arm", "linux")
 
 # Brand and contact (public, from https://dineshaiacademy.com)
 HOMEPAGE = "https://dineshaiacademy.com"
@@ -70,8 +71,8 @@ KEYWORDS = ["dashboard", "report", "sql", "sap-hana", "postgres", "sql-server", 
 FIXED_TIME = (2026, 1, 1, 0, 0, 0)  # zip timestamp: makes builds reproducible
 SECRET_NAMES = (".env", "secrets", ".pem", ".key", "password")
 
-m = re.search(r'^[ \t]+version[ \t]*=[ \t]*"(\d+\.\d+\.\d+)"', SERVER.read_text(encoding="utf-8"), re.M)
-VERSION = m.group(1) if m else sys.exit("Cannot find version= in rds_mcp_server.py")
+m = re.search(r'^_VERSION[ \t]*=[ \t]*"(\d+\.\d+\.\d+)"', SERVER.read_text(encoding="utf-8"), re.M)
+VERSION = m.group(1) if m else sys.exit("Cannot find _VERSION in rds_mcp_server.py")
 
 
 def die(msg: str) -> None:
@@ -346,7 +347,7 @@ def build_release(uv: str, release: Path, wanted: list[str]) -> None:
 
 
 def main(uv: str) -> None:
-    wanted = sys.argv[1:] or list(TARGETS)
+    wanted = sys.argv[1:] or list(RELEASE_TARGETS)
     unknown = [t for t in wanted if t not in TARGETS]
     if unknown:
         sys.exit(f"Unknown: {', '.join(unknown)}. Targets: {', '.join(TARGETS)}")

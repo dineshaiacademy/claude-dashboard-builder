@@ -2,3 +2,5 @@ mcp==2.3.0
 SQLAlchemy==2.1.9
 openpyxl==3.1.5
 PyMySQL==1.2.4
+# Pin the transitive dependency across platforms to prevent vulnerable wheel fallback.
+cryptography==51.0.0

@@ -84,11 +84,11 @@ with an empty `dist/<version>/` output folder. Keep `dist/` outside Git and uplo
 
 ## 3. Check the files and run a smoke test
 
-Check that the checksum file lists exactly the four expected bundle names and that each hash matches its file. This
-also prepares the list of files to upload.
+Check that the checksum file lists exactly the expected bundle names and that each hash matches its file. Change the
+target list only for platforms supported by the release.
 
 ```powershell
-$bundles = @('windows', 'mac-arm', 'mac-intel', 'linux') | ForEach-Object {
+$bundles = @('windows', 'mac-arm', 'linux') | ForEach-Object {
     "dashboard-builder-$version-$_.mcpb"
 }
 $checksumFile = Join-Path $dist 'SHA256SUMS.txt'
@@ -105,7 +105,6 @@ foreach ($bundle in $bundles) {
     $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256 -ErrorAction Stop).Hash
     if ($hash -ne $checks[$bundle]) { throw "Checksum mismatch for $bundle" }
 }
-$assets = @($bundles | ForEach-Object { Join-Path $dist $_ }) + @($checksumFile)
 ```
 
 - Inspect each archive's `manifest.json`. Check that the ID is `dashboard-builder`, the version matches `$version`,
@@ -118,9 +117,8 @@ $assets = @($bundles | ForEach-Object { Join-Path $dist $_ }) + @($checksumFile)
 
 ## 4. Push the tag and create a GitHub draft
 
-Save the completed release notes to `dist/<version>/RELEASE_NOTES.md`. Include any platform limitations and confirm
-that the downloads table matches `$assets`. An annotated tag records the release commit. `--verify-tag` makes GitHub
-CLI require the pushed tag. [GitHub CLI release creation](https://cli.github.com/manual/gh_release_create)
+Save the completed release notes to `dist/<version>/RELEASE_NOTES.md`. Include any platform limitations. An
+annotated tag records the release commit. Pushing the tag starts **Verified release build**.
 
 ```powershell
 $notes = Join-Path $dist 'RELEASE_NOTES.md'
@@ -130,7 +128,18 @@ git tag -a $tag $commit -m "Report & Dashboard Studio $tag"
 if ($LASTEXITCODE -ne 0) { throw 'Could not create the tag.' }
 git push origin "refs/tags/$tag"
 if ($LASTEXITCODE -ne 0) { throw 'Could not push the tag.' }
+```
 
+Wait for **Verified release build** to succeed under **Actions**. Download the `dashboard-builder-v<version>`
+artifact from the run for your tag. Extract it to a fresh folder, and set `$artifactDir` to that folder. Review
+`SECURITY-SCAN.json` and the SBOMs. The release files come from that workflow run. `--verify-tag` makes GitHub CLI
+require the pushed tag. [GitHub CLI release creation](https://cli.github.com/manual/gh_release_create)
+
+```powershell
+$artifactDir = (Resolve-Path -LiteralPath '<extracted workflow artifact folder>').Path
+$assets = @($bundles | ForEach-Object { Join-Path $artifactDir $_ })
+$assets += @(Get-ChildItem -LiteralPath $artifactDir -Filter '*.sbom.cdx.json' -File).FullName
+$assets += (Join-Path $artifactDir 'SECURITY-SCAN.json'), (Join-Path $artifactDir 'SHA256SUMS.txt')
 gh release create $tag @assets --repo $repo --verify-tag --draft `
     --title "Report & Dashboard Studio $tag" --notes-file $notes
 if ($LASTEXITCODE -ne 0) { throw 'Check GitHub for a partial draft before retrying.' }
@@ -138,7 +147,7 @@ gh release view $tag --repo $repo --web
 ```
 
 You can also use **Releases → Draft a new release** in GitHub. Select the pushed tag, paste the notes, and attach
-the four `.mcpb` files and `SHA256SUMS.txt`. Save the draft. Review the tag, notes, and all five assets before you
+the bundles, SBOMs, scan report, and `SHA256SUMS.txt`. Save the draft. Review the tag, notes, and assets before you
 publish. If an upload was interrupted, resume from the existing draft and verify its assets. [GitHub release guide](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
 
 ## 5. Publish and verify the download
