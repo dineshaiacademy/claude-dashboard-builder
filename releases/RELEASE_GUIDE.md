@@ -130,7 +130,9 @@ git push origin "refs/tags/$tag"
 if ($LASTEXITCODE -ne 0) { throw 'Could not push the tag.' }
 ```
 
-Wait for **Verified release build** to succeed under **Actions**. Download the `dashboard-builder-v<version>`
+Wait for **Verified release build** to succeed under **Actions**. If the tag push did not queue it, run
+`gh workflow run release-build.yml --ref main -f "release_tag=$tag" --repo $repo`. The workflow checks out the tag
+and records the exact source commit in its security report. Download the `dashboard-builder-v<version>`
 artifact from the run for your tag. Extract it to a fresh folder, and set `$artifactDir` to that folder. Review
 `SECURITY-SCAN.json` and the SBOMs. The release files come from that workflow run. `--verify-tag` makes GitHub CLI
 require the pushed tag. [GitHub CLI release creation](https://cli.github.com/manual/gh_release_create)
