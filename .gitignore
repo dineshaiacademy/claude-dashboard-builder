@@ -1,0 +1,19 @@
+# Local credentials and settings
+.env
+.env.*
+refresh.env
+connections.json
+info.txt
+.claude/settings.local.json
+
+# Local Python environment and generated files
+.venv/
+__pycache__/
+.ruff_cache/
+*.log
+*.bak
+dist/
+report-dashboard-studio/lib/
+
+# Local project notes and scripts
+/project-log.md

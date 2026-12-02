@@ -1,0 +1,10 @@
+# Optional database drivers. The server installs the one it needs on first use, so you rarely need this file.
+# Install them up front (e.g. on a refresh server with no internet) with:
+#   python -m pip install -r requirements-drivers.txt
+# Keep these pins equal to DRIVERS in report-dashboard-studio/rds_mcp_server.py (the tests check it).
+psycopg[binary]==3.3.9
+pymssql==2.4.6
+oracledb==26.2.0
+# SAP HANA: SAP's hdbcli is under the SAP Developer License Agreement, not open source. Read SAP's terms first.
+hdbcli==2.30.32
+sqlalchemy-hana==5.0.0
