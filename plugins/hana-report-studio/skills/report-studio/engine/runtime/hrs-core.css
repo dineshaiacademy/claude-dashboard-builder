@@ -1,0 +1,20 @@
+/* HANA Report Studio core styles - always injected (works inside any custom template) */
+.hrs-kpi-delta{font-weight:650;padding:1px 7px;border-radius:999px;font-size:11.5px}
+.hrs-kpi-delta.up{color:#14804A;background:rgba(20,128,74,.1)}.hrs-kpi-delta.down{color:#C8312B;background:rgba(200,49,43,.1)}
+.hrs-kpi-delta.flat{color:#5F6B7A;background:rgba(95,107,122,.1)}
+.hrs-kpi-foot{display:flex;gap:8px;align-items:center;font-size:12px;opacity:.85;flex-wrap:wrap}
+.hrs-kpi-spark{height:38px}
+.hrs-chart-wrap{position:relative;width:100%;height:300px}
+.hrs-empty{opacity:.7;font-size:12.5px;padding:24px 8px;text-align:center;border:1px dashed rgba(95,107,122,.35);border-radius:8px}
+table.hrs-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.hrs-table th{cursor:pointer;user-select:none;white-space:nowrap;text-align:left}
+.hrs-table .num{text-align:right}.hrs-table .neg{color:#C8312B}.hrs-table .hrs-rank{opacity:.6;text-align:center;width:34px}
+.hrs-table td.bar{position:relative}.hrs-table td.bar .v{position:relative}
+.hrs-table .hrs-bar{position:absolute;right:8px;top:6px;bottom:6px;background:currentColor;opacity:.08;border-radius:4px;max-width:calc(100% - 16px)}
+.hrs-donut-center{position:absolute;left:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;width:58%}
+.hrs-donut-center b{display:block;font-size:20px}.hrs-donut-center span{font-size:11px;opacity:.7}
+.hrs-toolbar{display:flex;align-items:center;gap:8px;font-size:12px;font-family:"Segoe UI",system-ui,sans-serif}
+.hrs-toolbar.hrs-floating{position:fixed;right:18px;bottom:18px;z-index:9999;background:#fff;color:#0F1B2D;border:1px solid #E3E8EF;border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 10px 30px -10px rgba(15,27,45,.35)}
+.hrs-btn{font:inherit;font-weight:600;border:0;border-radius:999px;padding:7px 14px;background:#1F6FEB;color:#fff;cursor:pointer}
+.hrs-btn.ghost{background:transparent;color:inherit;border:1px solid currentColor;opacity:.85}
+@media print{.hrs-toolbar{display:none!important}}

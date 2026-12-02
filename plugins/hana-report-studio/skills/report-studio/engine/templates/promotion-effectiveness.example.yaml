@@ -1,0 +1,67 @@
+report:
+  title: Promotion Effectiveness
+  subtitle: Promo vs regular trading, discount depth and campaign results - last 12 months
+  currency: INR
+  locale: en-IN
+  template: builtin:promotion-effectiveness
+# HANA Report Studio - report spec
+# Runs against the bundled demo database out of the box (source.type: sqlite).
+# For SAP HANA: set source.type: hana, add userstore_key or HANA_* values in .env, and point the
+# SQL at your calculation views / tables (see references/sap-hana-retail-sql.md).
+source:
+  type: sqlite
+  path: data/demo_retail.sqlite
+  fetch_size: 50000          # rows per round-trip; data streams to disk in chunks of this size
+outputs:
+  excel: output/Promotion_Effectiveness.xlsx
+  html: output/Promotion_Effectiveness_Dashboard.html
+  data_dir: data/staged
+  log_dir: logs
+  inline_libs: true           # embed Chart.js + Excel reader so the dashboard works offline
+  excel_max_rows: 2000000     # beyond this the workbook keeps the first N rows; staged files keep all
+
+datasets:
+  - name: promo_daily
+    title: Promo Daily
+    parse_dates: [SALES_DATE]
+    sql: |
+      SELECT f.SALES_DATE, p.CATEGORY,
+             CASE WHEN f.PROMO_FLAG = 1 THEN 'Promo' ELSE 'Regular' END AS SALES_TYPE,
+             COALESCE(pr.PROMO_TYPE, 'None') AS PROMO_TYPE,
+             SUM(f.GROSS_SALES) AS GROSS_SALES, SUM(f.DISCOUNT) AS DISCOUNT,
+             SUM(f.NET_SALES) AS NET_SALES, SUM(f.MARGIN) AS MARGIN,
+             SUM(CASE WHEN f.PROMO_FLAG = 1 THEN f.NET_SALES ELSE 0 END) AS PROMO_SALES,
+             SUM(CASE WHEN f.PROMO_FLAG = 1 THEN f.MARGIN ELSE 0 END) AS PROMO_MARGIN
+      FROM FACT_SALES f
+      JOIN DIM_PRODUCT p ON p.PRODUCT_ID = f.PRODUCT_ID
+      LEFT JOIN DIM_PROMO pr ON pr.PROMO_ID = f.PROMO_ID
+      WHERE f.SALES_DATE >= '{{months_ago:12}}'
+      GROUP BY f.SALES_DATE, p.CATEGORY, CASE WHEN f.PROMO_FLAG = 1 THEN 'Promo' ELSE 'Regular' END, COALESCE(pr.PROMO_TYPE, 'None')
+  - name: promo_scorecard
+    title: Promo Scorecard
+    parse_dates: [START_DATE, END_DATE]
+    sql: |
+      SELECT pr.PROMO_ID, pr.PROMO_NAME, pr.PROMO_TYPE, pr.START_DATE, pr.END_DATE, pr.DISCOUNT_PCT,
+             SUM(f.QTY) AS UNITS, SUM(f.NET_SALES) AS NET_SALES, SUM(f.DISCOUNT) AS DISCOUNT,
+             SUM(f.MARGIN) AS MARGIN, SUM(f.MARGIN) / SUM(f.NET_SALES) AS MARGIN_PCT
+      FROM FACT_SALES f JOIN DIM_PROMO pr ON pr.PROMO_ID = f.PROMO_ID
+      WHERE f.SALES_DATE >= '{{months_ago:12}}'
+      GROUP BY pr.PROMO_ID, pr.PROMO_NAME, pr.PROMO_TYPE, pr.START_DATE, pr.END_DATE, pr.DISCOUNT_PCT
+    formats: {DISCOUNT_PCT: percent, MARGIN_PCT: percent}
+
+bindings:
+  kpi_promo_share:   {dataset: promo_daily, agg: ratio, numerator: PROMO_SALES, denominator: NET_SALES, date: SALES_DATE, grain: month, format: percent}
+  kpi_discount_rate: {dataset: promo_daily, agg: ratio, numerator: DISCOUNT, denominator: GROSS_SALES, date: SALES_DATE, grain: month, format: percent}
+  kpi_promo_margin:  {dataset: promo_daily, agg: ratio, numerator: PROMO_MARGIN, denominator: PROMO_SALES, date: SALES_DATE, grain: month, format: percent}
+  kpi_promos:        {dataset: promo_scorecard, value: PROMO_ID, agg: nunique, format: number}
+  promo_vs_regular:  {dataset: promo_daily, x: SALES_DATE, grain: week, series: SALES_TYPE, y: NET_SALES}
+  promo_type_mix:    {dataset: promo_daily, where: "PROMO_TYPE != 'None'", x: PROMO_TYPE, y: NET_SALES}
+  discount_by_category: {dataset: promo_daily, x: CATEGORY, y: [{DISCOUNT_RATE: "ratio:DISCOUNT/GROSS_SALES"}], format: percent}
+  promo_type_perf:   {dataset: promo_daily, where: "PROMO_TYPE != 'None'", x: PROMO_TYPE, y: [NET_SALES, {MARGIN_PCT: "ratio:MARGIN/NET_SALES"}], labels: {NET_SALES: Net sales}, format: currency}
+  promo_table:
+    dataset: promo_scorecard
+    columns: [PROMO_NAME, PROMO_TYPE, START_DATE, END_DATE, DISCOUNT_PCT, UNITS, NET_SALES, DISCOUNT, MARGIN_PCT]
+    sort_by: NET_SALES
+    top_n: 30
+    labels: {PROMO_NAME: Campaign, PROMO_TYPE: Type, DISCOUNT_PCT: Offer, NET_SALES: Net sales, DISCOUNT: Discount given, MARGIN_PCT: Margin %}
+    formats: {DISCOUNT_PCT: percent, MARGIN_PCT: percent, UNITS: number}

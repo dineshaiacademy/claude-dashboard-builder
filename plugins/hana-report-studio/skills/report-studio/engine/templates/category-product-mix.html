@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Category &amp; Product Mix</title>
+<!--HRS:THEME-->
+<style>
+:root{--hrs-head:#2A1238;--hrs-accent:#A855F7;--hrs-accent-2:#F97316;--hrs-c1:#A855F7;--hrs-c2:#F97316;--hrs-c3:#06B6D4;--hrs-c4:#22C55E;--hrs-c5:#EF4444;--hrs-c6:#EAB308;--hrs-c7:#3B82F6;--hrs-c8:#EC4899;}
+</style>
+<script type="application/json" id="hrs-manifest">
+{
+  "name": "Category & Product Mix",
+  "category": "Retail \u00b7 Merchandising",
+  "description": "Category, sub-category, brand and SKU performance with margin mix - the merchandiser's weekly review.",
+  "audience": "Category Managers, Merchandising, Buying",
+  "version": "1.0",
+  "slots": {
+    "kpi_units": {
+      "type": "kpi",
+      "title": "Units Sold"
+    },
+    "kpi_skus": {
+      "type": "kpi",
+      "title": "SKUs Sold"
+    },
+    "kpi_asp": {
+      "type": "kpi",
+      "title": "Average Selling Price"
+    },
+    "kpi_margin_pct": {
+      "type": "kpi",
+      "title": "Gross Margin %"
+    },
+    "category_perf": {
+      "type": "combo",
+      "title": "Category sales & margin %",
+      "format2": "percent"
+    },
+    "brand_share": {
+      "type": "donut",
+      "title": "Brand share"
+    },
+    "subcategory_rank": {
+      "type": "hbar",
+      "title": "Top sub-categories"
+    },
+    "category_trend": {
+      "type": "stacked",
+      "title": "Category trend"
+    },
+    "top_skus": {
+      "type": "table",
+      "title": "Top SKUs"
+    }
+  }
+}
+</script>
+</head>
+<body>
+  <header class="hrs-header">
+    <div class="hrs-top">
+      <div class="hrs-brand"><i></i><span>Merchandising</span></div>
+      <div data-hrs-toolbar></div>
+    </div>
+    <h1 data-hrs-meta="title">Category &amp; Product Mix</h1>
+    <p data-hrs-meta="subtitle">Category, sub-category, brand and SKU performance with margin mix - the merchandiser&#x27;s weekly review.</p>
+    <div class="hrs-chips"><span class="hrs-chip">Source: <b data-hrs-meta="source">–</b></span><span class="hrs-chip">Rows analysed: <b data-hrs-meta="rows">–</b></span><span class="hrs-chip">Workbook: <b data-hrs-meta="excel_file">–</b></span></div>
+  </header>
+  <main class="hrs-main">
+    <div class="hrs-grid">
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_units"><div class="hrs-kpi-label" data-hrs-title>Units Sold</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_skus" style="--kpi-accent:#F97316"><div class="hrs-kpi-label" data-hrs-title>SKUs Sold</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_asp" style="--kpi-accent:#06B6D4"><div class="hrs-kpi-label" data-hrs-title>Average Selling Price</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_margin_pct" style="--kpi-accent:#22C55E"><div class="hrs-kpi-label" data-hrs-title>Gross Margin %</div></div>
+      <div class="hrs-card span-8 tall" data-hrs-slot="category_perf"><div class="hrs-card-head"><div><h3 data-hrs-title>Category sales &amp; margin %</h3><p class="hrs-sub" data-hrs-subtitle>Bars: net sales · line: margin %</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-4 tall" data-hrs-slot="brand_share"><div class="hrs-card-head"><div><h3 data-hrs-title>Brand share</h3><p class="hrs-sub" data-hrs-subtitle>Top brands by net sales</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-5 tall" data-hrs-slot="subcategory_rank"><div class="hrs-card-head"><div><h3 data-hrs-title>Top sub-categories</h3><p class="hrs-sub" data-hrs-subtitle>Net sales</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-7 tall" data-hrs-slot="category_trend"><div class="hrs-card-head"><div><h3 data-hrs-title>Category trend</h3><p class="hrs-sub" data-hrs-subtitle>Monthly net sales by category</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-section">SKU detail</div>
+      <div class="hrs-card span-12 " data-hrs-slot="top_skus"><div class="hrs-card-head"><div><h3 data-hrs-title>Top SKUs</h3><p class="hrs-sub" data-hrs-subtitle>Ranked by net sales</p></div></div><div data-hrs-body></div></div>
+    </div>
+  </main>
+  <footer class="hrs-foot"><span>Refreshed <b data-hrs-meta="refreshed">–</b> · Built with HANA Report Studio</span><span>Template: Category &amp; Product Mix</span></footer>
+<!--HRS:RUNTIME-->
+</body>
+</html>

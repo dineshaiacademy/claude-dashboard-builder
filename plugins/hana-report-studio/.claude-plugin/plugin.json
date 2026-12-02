@@ -1,0 +1,10 @@
+{
+  "name": "hana-report-studio",
+  "version": "1.0.0",
+  "description": "SAP HANA to Excel to HTML dashboard reporting: streamed large-data extracts, retail dashboard template library, custom OneDrive/SharePoint templates, reusable Excel loading and daily refresh.",
+  "author": {
+    "name": "Dinesh AI Academy"
+  },
+  "keywords": ["sap-hana", "reporting", "excel", "dashboard", "retail", "etl", "scheduling"],
+  "license": "Proprietary"
+}

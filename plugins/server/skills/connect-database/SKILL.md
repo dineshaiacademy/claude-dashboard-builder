@@ -21,7 +21,7 @@ Claude Code / Cowork plugin: environment variables `RDS_DB_TYPE`, `RDS_DB_HOST`,
 | `sqlserver` | 1433 | Also Azure SQL Database (user `name@server` not needed with pymssql) |
 | `mysql` / `mariadb` | 3306 | Driver bundled |
 | `oracle` | 1521 | `database` = service name (e.g. `XEPDB1`), thin mode, no Oracle client needed |
-| `sqlite` | – | `database` = path to the file; try `examples/sample_sales.sqlite` |
+| `sqlite` | – | `database` = path to the file; `python examples/make_sample_db.py` from the plugin directory generates `examples/sample_sales.sqlite` |
 
 ## More than one database
 

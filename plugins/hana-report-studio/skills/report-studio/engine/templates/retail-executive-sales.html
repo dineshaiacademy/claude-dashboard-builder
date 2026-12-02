@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Executive Sales Overview</title>
+<!--HRS:THEME-->
+<style>
+:root{--hrs-head:#0B1F3A;--hrs-accent:#2F7BFF;--hrs-accent-2:#19C3B1;--hrs-c1:#2F7BFF;--hrs-c2:#19C3B1;--hrs-c3:#F5A524;--hrs-c4:#7C5CFF;--hrs-c5:#F2555A;}
+</style>
+<script type="application/json" id="hrs-manifest">
+{
+  "name": "Executive Sales Overview",
+  "category": "Retail \u00b7 Sales",
+  "description": "Board-level view of net sales, orders, basket value and margin with trend, region, channel and category mix.",
+  "audience": "CXO, Head of Retail, Finance",
+  "version": "1.0",
+  "slots": {
+    "kpi_net_sales": {
+      "type": "kpi",
+      "title": "Net Sales",
+      "hint": "sum of net sales, monthly trend"
+    },
+    "kpi_orders": {
+      "type": "kpi",
+      "title": "Orders",
+      "hint": "order count"
+    },
+    "kpi_aov": {
+      "type": "kpi",
+      "title": "Average Order Value",
+      "hint": "ratio net sales / orders"
+    },
+    "kpi_margin_pct": {
+      "type": "kpi",
+      "title": "Gross Margin %",
+      "hint": "ratio margin / net sales"
+    },
+    "sales_trend": {
+      "type": "combo",
+      "title": "Net sales & margin trend",
+      "hint": "x=date (month), y=[sales, margin]"
+    },
+    "channel_mix": {
+      "type": "donut",
+      "title": "Channel mix",
+      "hint": "x=channel, y=sales"
+    },
+    "sales_by_region": {
+      "type": "hbar",
+      "title": "Sales by region"
+    },
+    "category_sales": {
+      "type": "bar",
+      "title": "Sales by category"
+    },
+    "top_stores": {
+      "type": "table",
+      "title": "Top stores"
+    }
+  }
+}
+</script>
+</head>
+<body>
+  <header class="hrs-header">
+    <div class="hrs-top">
+      <div class="hrs-brand"><i></i><span>Executive Sales</span></div>
+      <div data-hrs-toolbar></div>
+    </div>
+    <h1 data-hrs-meta="title">Executive Sales Overview</h1>
+    <p data-hrs-meta="subtitle">Board-level view of net sales, orders, basket value and margin with trend, region, channel and category mix.</p>
+    <div class="hrs-chips"><span class="hrs-chip">Source: <b data-hrs-meta="source">–</b></span><span class="hrs-chip">Rows analysed: <b data-hrs-meta="rows">–</b></span><span class="hrs-chip">Workbook: <b data-hrs-meta="excel_file">–</b></span></div>
+  </header>
+  <main class="hrs-main">
+    <div class="hrs-grid">
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_net_sales"><div class="hrs-kpi-label" data-hrs-title>Net Sales</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_orders" style="--kpi-accent:#19C3B1"><div class="hrs-kpi-label" data-hrs-title>Orders</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_aov" style="--kpi-accent:#F5A524"><div class="hrs-kpi-label" data-hrs-title>Average Order Value</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_margin_pct" style="--kpi-accent:#7C5CFF"><div class="hrs-kpi-label" data-hrs-title>Gross Margin %</div></div>
+      <div class="hrs-card span-8 tall" data-hrs-slot="sales_trend"><div class="hrs-card-head"><div><h3 data-hrs-title>Net sales &amp; margin trend</h3><p class="hrs-sub" data-hrs-subtitle>Monthly</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-4 tall" data-hrs-slot="channel_mix"><div class="hrs-card-head"><div><h3 data-hrs-title>Channel mix</h3><p class="hrs-sub" data-hrs-subtitle>Share of net sales</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-section">Where sales come from</div>
+      <div class="hrs-card span-4 " data-hrs-slot="sales_by_region"><div class="hrs-card-head"><div><h3 data-hrs-title>Sales by region</h3><p class="hrs-sub" data-hrs-subtitle>Net sales</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-8 " data-hrs-slot="category_sales"><div class="hrs-card-head"><div><h3 data-hrs-title>Sales by category</h3><p class="hrs-sub" data-hrs-subtitle>Net sales</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-12 " data-hrs-slot="top_stores"><div class="hrs-card-head"><div><h3 data-hrs-title>Top stores</h3><p class="hrs-sub" data-hrs-subtitle>Ranked by net sales</p></div></div><div data-hrs-body></div></div>
+    </div>
+  </main>
+  <footer class="hrs-foot"><span>Refreshed <b data-hrs-meta="refreshed">–</b> · Built with HANA Report Studio</span><span>Template: Executive Sales Overview</span></footer>
+<!--HRS:RUNTIME-->
+</body>
+</html>

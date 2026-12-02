@@ -1,6 +1,6 @@
 # Third-party software
 
-The plugin's own code is under the [MIT License](LICENSE). Its Python dependencies retain their own licenses.
+The `server` plugin and its Desktop extension use the [MIT License](plugins/server/LICENSE). Their Python dependencies retain their own licenses.
 
 | Component | Version | License | Shipped in the .mcpb |
 |---|---|---|---|
@@ -19,6 +19,9 @@ The plugin's own code is under the [MIT License](LICENSE). Its Python dependenci
 Each bundle includes `THIRD-PARTY-NOTICES.txt` with the versions and licenses of the packages it contains.
 
 SAP's `hdbcli` driver is downloaded on first use of an SAP HANA connection; SAP's license terms apply.
+
+HANA Report Studio bundles its own [Chart.js license](plugins/hana-report-studio/skills/report-studio/engine/runtime/vendor/LICENSE-chartjs.md)
+and [SheetJS license](plugins/hana-report-studio/skills/report-studio/engine/runtime/vendor/LICENSE-sheetjs.txt).
 
 SAP and SAP HANA are trademarks of SAP SE. Microsoft, OneDrive, SharePoint, Excel and SQL Server are trademarks of the
 Microsoft group of companies. Oracle and MySQL are trademarks of Oracle. PostgreSQL is a trademark of the PostgreSQL

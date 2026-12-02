@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory Health &amp; Stock Cover</title>
+<!--HRS:THEME-->
+<style>
+:root{--hrs-head:#13233A;--hrs-accent:#0EA5E9;--hrs-accent-2:#F43F5E;--hrs-c1:#0EA5E9;--hrs-c2:#F43F5E;--hrs-c3:#F59E0B;--hrs-c4:#10B981;--hrs-c5:#6366F1;}
+</style>
+<script type="application/json" id="hrs-manifest">
+{
+  "name": "Inventory Health & Stock Cover",
+  "category": "Retail \u00b7 Supply Chain",
+  "description": "Stock on hand, days of supply, stock-outs and ageing so planners can act on gaps and excess.",
+  "audience": "Supply Chain, Replenishment, Store Ops",
+  "version": "1.0",
+  "slots": {
+    "kpi_onhand_value": {
+      "type": "kpi",
+      "title": "Stock on Hand (Value)"
+    },
+    "kpi_dos": {
+      "type": "kpi",
+      "title": "Days of Supply"
+    },
+    "kpi_stockout_rate": {
+      "type": "kpi",
+      "title": "Stock-out Rate",
+      "invert": true
+    },
+    "kpi_aged_value": {
+      "type": "kpi",
+      "title": "Aged Stock >90 days",
+      "invert": true
+    },
+    "onhand_trend": {
+      "type": "area",
+      "title": "Stock on hand trend"
+    },
+    "stockout_by_region": {
+      "type": "bar",
+      "title": "Stock-out rate by region"
+    },
+    "dos_by_category": {
+      "type": "hbar",
+      "title": "Days of supply by category"
+    },
+    "aged_by_store": {
+      "type": "table",
+      "title": "Aged stock by store"
+    },
+    "critical_items": {
+      "type": "table",
+      "title": "Critical items"
+    }
+  }
+}
+</script>
+</head>
+<body>
+  <header class="hrs-header">
+    <div class="hrs-top">
+      <div class="hrs-brand"><i></i><span>Inventory</span></div>
+      <div data-hrs-toolbar></div>
+    </div>
+    <h1 data-hrs-meta="title">Inventory Health &amp; Stock Cover</h1>
+    <p data-hrs-meta="subtitle">Stock on hand, days of supply, stock-outs and ageing so planners can act on gaps and excess.</p>
+    <div class="hrs-chips"><span class="hrs-chip">Source: <b data-hrs-meta="source">–</b></span><span class="hrs-chip">Rows analysed: <b data-hrs-meta="rows">–</b></span><span class="hrs-chip">Workbook: <b data-hrs-meta="excel_file">–</b></span></div>
+  </header>
+  <main class="hrs-main">
+    <div class="hrs-grid">
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_onhand_value"><div class="hrs-kpi-label" data-hrs-title>Stock on Hand (Value)</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_dos" style="--kpi-accent:#10B981"><div class="hrs-kpi-label" data-hrs-title>Days of Supply</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_stockout_rate" style="--kpi-accent:#F43F5E"><div class="hrs-kpi-label" data-hrs-title>Stock-out Rate</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_aged_value" style="--kpi-accent:#F59E0B"><div class="hrs-kpi-label" data-hrs-title>Aged Stock &gt;90 days</div></div>
+      <div class="hrs-card span-8 " data-hrs-slot="onhand_trend"><div class="hrs-card-head"><div><h3 data-hrs-title>Stock on hand trend</h3><p class="hrs-sub" data-hrs-subtitle>Weekly snapshot value</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-4 " data-hrs-slot="stockout_by_region"><div class="hrs-card-head"><div><h3 data-hrs-title>Stock-out rate by region</h3><p class="hrs-sub" data-hrs-subtitle>Share of store-SKUs at zero</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-5 " data-hrs-slot="dos_by_category"><div class="hrs-card-head"><div><h3 data-hrs-title>Days of supply by category</h3><p class="hrs-sub" data-hrs-subtitle>On hand ÷ average daily sales</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-7 " data-hrs-slot="aged_by_store"><div class="hrs-card-head"><div><h3 data-hrs-title>Aged stock by store</h3><p class="hrs-sub" data-hrs-subtitle>Value older than 90 days</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-section">Action list</div>
+      <div class="hrs-card span-12 " data-hrs-slot="critical_items"><div class="hrs-card-head"><div><h3 data-hrs-title>Critical items - low cover, high velocity</h3><p class="hrs-sub" data-hrs-subtitle>Latest snapshot, days of supply &lt; 3</p></div></div><div data-hrs-body></div></div>
+    </div>
+  </main>
+  <footer class="hrs-foot"><span>Refreshed <b data-hrs-meta="refreshed">–</b> · Built with HANA Report Studio</span><span>Template: Inventory Health &amp; Stock Cover</span></footer>
+<!--HRS:RUNTIME-->
+</body>
+</html>

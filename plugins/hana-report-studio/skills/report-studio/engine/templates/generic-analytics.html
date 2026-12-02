@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics Dashboard</title>
+<!--HRS:THEME-->
+<style>
+:root{--hrs-head:#111827;--hrs-accent:#6366F1;--hrs-accent-2:#14B8A6;--hrs-c1:#6366F1;--hrs-c2:#14B8A6;--hrs-c3:#F59E0B;--hrs-c4:#EF4444;--hrs-c5:#0EA5E9;}
+</style>
+<script type="application/json" id="hrs-manifest">
+{
+  "name": "Analytics Dashboard",
+  "category": "Generic \u00b7 Any data",
+  "description": "Neutral layout for any dataset: four KPIs, a trend, two breakdowns, a mix chart and a detail table.",
+  "audience": "Anyone - finance, HR, procurement, operations",
+  "version": "1.0",
+  "slots": {
+    "kpi_1": {
+      "type": "kpi",
+      "title": "KPI 1"
+    },
+    "kpi_2": {
+      "type": "kpi",
+      "title": "KPI 2"
+    },
+    "kpi_3": {
+      "type": "kpi",
+      "title": "KPI 3"
+    },
+    "kpi_4": {
+      "type": "kpi",
+      "title": "KPI 4"
+    },
+    "trend": {
+      "type": "line",
+      "title": "Trend"
+    },
+    "mix": {
+      "type": "donut",
+      "title": "Mix"
+    },
+    "breakdown_1": {
+      "type": "bar",
+      "title": "Breakdown 1"
+    },
+    "breakdown_2": {
+      "type": "hbar",
+      "title": "Breakdown 2"
+    },
+    "detail": {
+      "type": "table",
+      "title": "Detail"
+    }
+  }
+}
+</script>
+</head>
+<body>
+  <header class="hrs-header">
+    <div class="hrs-top">
+      <div class="hrs-brand"><i></i><span>Analytics</span></div>
+      <div data-hrs-toolbar></div>
+    </div>
+    <h1 data-hrs-meta="title">Analytics Dashboard</h1>
+    <p data-hrs-meta="subtitle">Neutral layout for any dataset: four KPIs, a trend, two breakdowns, a mix chart and a detail table.</p>
+    <div class="hrs-chips"><span class="hrs-chip">Source: <b data-hrs-meta="source">–</b></span><span class="hrs-chip">Rows analysed: <b data-hrs-meta="rows">–</b></span><span class="hrs-chip">Workbook: <b data-hrs-meta="excel_file">–</b></span></div>
+  </header>
+  <main class="hrs-main">
+    <div class="hrs-grid">
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_1"><div class="hrs-kpi-label" data-hrs-title>KPI 1</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_2" style="--kpi-accent:#14B8A6"><div class="hrs-kpi-label" data-hrs-title>KPI 2</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_3" style="--kpi-accent:#F59E0B"><div class="hrs-kpi-label" data-hrs-title>KPI 3</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_4" style="--kpi-accent:#EF4444"><div class="hrs-kpi-label" data-hrs-title>KPI 4</div></div>
+      <div class="hrs-card span-8 tall" data-hrs-slot="trend"><div class="hrs-card-head"><div><h3 data-hrs-title>Trend</h3><p class="hrs-sub" data-hrs-subtitle>Over time</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-4 tall" data-hrs-slot="mix"><div class="hrs-card-head"><div><h3 data-hrs-title>Mix</h3><p class="hrs-sub" data-hrs-subtitle>Share</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-6 " data-hrs-slot="breakdown_1"><div class="hrs-card-head"><div><h3 data-hrs-title>Breakdown 1</h3><p class="hrs-sub" data-hrs-subtitle></p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-6 " data-hrs-slot="breakdown_2"><div class="hrs-card-head"><div><h3 data-hrs-title>Breakdown 2</h3><p class="hrs-sub" data-hrs-subtitle></p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-12 " data-hrs-slot="detail"><div class="hrs-card-head"><div><h3 data-hrs-title>Detail</h3><p class="hrs-sub" data-hrs-subtitle></p></div></div><div data-hrs-body></div></div>
+    </div>
+  </main>
+  <footer class="hrs-foot"><span>Refreshed <b data-hrs-meta="refreshed">–</b> · Built with HANA Report Studio</span><span>Template: Analytics Dashboard</span></footer>
+<!--HRS:RUNTIME-->
+</body>
+</html>

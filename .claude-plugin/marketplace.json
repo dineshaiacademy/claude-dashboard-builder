@@ -11,11 +11,18 @@
   "plugins": [
     {
       "name": "server",
-      "source": "./",
+      "source": "./plugins/server",
       "description": "Reports and HTML dashboards from any SQL database, published to OneDrive / SharePoint with daily refresh.",
       "version": "1.0.0",
       "category": "data",
       "author": {"name": "Dinesh AI Academy", "url": "https://dineshaiacademy.com"}
+    },
+    {
+      "name": "hana-report-studio",
+      "source": "./plugins/hana-report-studio",
+      "description": "SAP HANA to Excel and HTML dashboards with streamed extracts, retail templates, custom HTML, workbook reuse and daily refresh.",
+      "version": "1.0.0",
+      "category": "data"
     }
   ]
 }

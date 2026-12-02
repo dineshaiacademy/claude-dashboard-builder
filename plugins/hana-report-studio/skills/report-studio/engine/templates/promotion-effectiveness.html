@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promotion Effectiveness</title>
+<!--HRS:THEME-->
+<style>
+:root{--hrs-head:#2B1A05;--hrs-accent:#F59E0B;--hrs-accent-2:#EF4444;--hrs-c1:#F59E0B;--hrs-c2:#64748B;--hrs-c3:#EF4444;--hrs-c4:#10B981;--hrs-c5:#3B82F6;}
+</style>
+<script type="application/json" id="hrs-manifest">
+{
+  "name": "Promotion Effectiveness",
+  "category": "Retail \u00b7 Marketing",
+  "description": "Promo vs regular sales, discount depth, margin give-away and per-campaign scorecard.",
+  "audience": "Marketing, Pricing, Category",
+  "version": "1.0",
+  "slots": {
+    "kpi_promo_share": {
+      "type": "kpi",
+      "title": "Promo Sales Share"
+    },
+    "kpi_discount_rate": {
+      "type": "kpi",
+      "title": "Discount Rate",
+      "invert": true
+    },
+    "kpi_promo_margin": {
+      "type": "kpi",
+      "title": "Promo Margin %"
+    },
+    "kpi_promos": {
+      "type": "kpi",
+      "title": "Promotions Run"
+    },
+    "promo_vs_regular": {
+      "type": "stacked",
+      "title": "Promo vs regular sales"
+    },
+    "promo_type_mix": {
+      "type": "donut",
+      "title": "Sales by promo type"
+    },
+    "discount_by_category": {
+      "type": "bar",
+      "title": "Discount rate by category"
+    },
+    "promo_type_perf": {
+      "type": "combo",
+      "title": "Promo type: sales & margin %",
+      "format2": "percent"
+    },
+    "promo_table": {
+      "type": "table",
+      "title": "Campaign scorecard"
+    }
+  }
+}
+</script>
+</head>
+<body>
+  <header class="hrs-header">
+    <div class="hrs-top">
+      <div class="hrs-brand"><i></i><span>Promotions</span></div>
+      <div data-hrs-toolbar></div>
+    </div>
+    <h1 data-hrs-meta="title">Promotion Effectiveness</h1>
+    <p data-hrs-meta="subtitle">Promo vs regular sales, discount depth, margin give-away and per-campaign scorecard.</p>
+    <div class="hrs-chips"><span class="hrs-chip">Source: <b data-hrs-meta="source">–</b></span><span class="hrs-chip">Rows analysed: <b data-hrs-meta="rows">–</b></span><span class="hrs-chip">Workbook: <b data-hrs-meta="excel_file">–</b></span></div>
+  </header>
+  <main class="hrs-main">
+    <div class="hrs-grid">
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_promo_share"><div class="hrs-kpi-label" data-hrs-title>Promo Sales Share</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_discount_rate" style="--kpi-accent:#EF4444"><div class="hrs-kpi-label" data-hrs-title>Discount Rate</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_promo_margin" style="--kpi-accent:#10B981"><div class="hrs-kpi-label" data-hrs-title>Promo Margin %</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_promos" style="--kpi-accent:#3B82F6"><div class="hrs-kpi-label" data-hrs-title>Promotions Run</div></div>
+      <div class="hrs-card span-8 tall" data-hrs-slot="promo_vs_regular"><div class="hrs-card-head"><div><h3 data-hrs-title>Promo vs regular sales</h3><p class="hrs-sub" data-hrs-subtitle>Weekly net sales</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-4 tall" data-hrs-slot="promo_type_mix"><div class="hrs-card-head"><div><h3 data-hrs-title>Sales by promo type</h3><p class="hrs-sub" data-hrs-subtitle>Promo net sales</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-5 " data-hrs-slot="discount_by_category"><div class="hrs-card-head"><div><h3 data-hrs-title>Discount rate by category</h3><p class="hrs-sub" data-hrs-subtitle>Discount ÷ gross sales</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-7 " data-hrs-slot="promo_type_perf"><div class="hrs-card-head"><div><h3 data-hrs-title>Promo type: sales &amp; margin %</h3><p class="hrs-sub" data-hrs-subtitle>Bars: sales · line: margin %</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-section">Campaign scorecard</div>
+      <div class="hrs-card span-12 " data-hrs-slot="promo_table"><div class="hrs-card-head"><div><h3 data-hrs-title>Campaign scorecard</h3><p class="hrs-sub" data-hrs-subtitle>Every promotion in the period</p></div></div><div data-hrs-body></div></div>
+    </div>
+  </main>
+  <footer class="hrs-foot"><span>Refreshed <b data-hrs-meta="refreshed">–</b> · Built with HANA Report Studio</span><span>Template: Promotion Effectiveness</span></footer>
+<!--HRS:RUNTIME-->
+</body>
+</html>

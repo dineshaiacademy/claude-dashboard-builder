@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Regional Sales Pack</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{font-family:Arial;background:#fafafa;margin:0}
+.top{background:#c8102e;color:#fff;padding:18px 28px}
+.row{display:flex;gap:16px;padding:16px 28px}
+.metric-card{flex:1;background:#fff;border:1px solid #ddd;border-radius:8px;padding:14px}
+.panel{flex:1;background:#fff;border:1px solid #ddd;border-radius:8px;padding:14px;height:320px}
+table{width:100%;border-collapse:collapse} td,th{border-bottom:1px solid #eee;padding:6px}
+</style></head>
+<body>
+<div class="top"><h1>Regional Sales Pack</h1></div>
+<div class="row">
+  <div class="metric-card" id="revenue"><small>Revenue</small><h2>₹ 0</h2></div>
+  <div class="metric-card" id="units"><small>Units</small><h2>0</h2></div>
+  <div class="metric-card" id="margin"><small>Margin</small><h2>0%</h2></div>
+</div>
+<div class="row">
+  <div class="panel"><canvas id="salesChart"></canvas></div>
+  <div class="panel"><canvas id="regionPie"></canvas></div>
+</div>
+<div class="row"><div class="panel" style="height:auto">
+<table id="topProducts"><tr><th>Product</th><th>Sales</th></tr><tr><td>Sample</td><td>100</td></tr></table></div></div>
+<script>
+new Chart(document.getElementById('salesChart'),{type:'line',data:{labels:['Jan','Feb'],datasets:[{data:[1,2]}]}});
+new Chart(document.getElementById('regionPie'),{type:'pie',data:{labels:['A','B'],datasets:[{data:[1,2]}]}});
+</script>
+</body></html>

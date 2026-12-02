@@ -1,6 +1,6 @@
 r"""Offline tests (no database server needed; a temporary SQLite database is used). Run from the project root:
 
-    uv run --no-project --with-requirements requirements.txt python -m unittest discover -s tests -v
+    uv run --no-project --with-requirements plugins/server/requirements.txt python -m unittest discover -s tests -v
 
 They cover what must never break: the read-only SQL guard, building dashboards and reports end to end, destination
 parsing for OneDrive / SharePoint, the tool list, the plugin files and the extension manifest.
@@ -16,21 +16,23 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+PLUGIN = ROOT / "plugins" / "server"
+EXAMPLES = PLUGIN / "examples"
 TMP = Path(tempfile.mkdtemp(prefix="rds-test-"))
 DB = TMP / "sample.sqlite"
-subprocess.run([sys.executable, str(ROOT / "examples" / "make_sample_db.py"), str(DB)], check=True,
+subprocess.run([sys.executable, str(EXAMPLES / "make_sample_db.py"), str(DB)], check=True,
                capture_output=True)
 os.environ.update({"RDS_HOME": str(TMP / "home"), "RDS_DB_TYPE": "sqlite", "RDS_DB_NAME": str(DB)})
 for key in ("RDS_DB_URL", "RDS_CONNECTIONS_FILE", "RDS_PUBLISH_TO", "RDS_M365_TENANT_ID"):
     os.environ.pop(key, None)
-sys.path.insert(0, str(ROOT / "server"))
+sys.path.insert(0, str(PLUGIN / "server"))
 sys.path.insert(0, str(ROOT / "setup"))
 
 import build_mcpb  # noqa: E402
 import rds_mcp_server as server  # noqa: E402
 from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 
-SPEC = json.loads((ROOT / "examples" / "daily-sales-dashboard.json").read_text(encoding="utf-8"))
+SPEC = json.loads((EXAMPLES / "daily-sales-dashboard.json").read_text(encoding="utf-8"))
 SPEC.pop("publish_to")
 
 
@@ -128,7 +130,7 @@ class Dashboards(unittest.TestCase):
 
     def test_custom_template(self):
         (server._home() / "templates" / "brand.html").write_text(
-            (ROOT / "examples" / "custom-template.html").read_text(encoding="utf-8"), encoding="utf-8")
+            (EXAMPLES / "custom-template.html").read_text(encoding="utf-8"), encoding="utf-8")
         spec = {"title": "Custom", "template": "brand", "sections": [{"type": "text", "text": "hello"}]}
         page = Path(server.build_dashboard(spec, save=False)["files"][0]).read_text(encoding="utf-8")
         self.assertIn("Your Company", page)
@@ -184,27 +186,29 @@ class Packaging(unittest.TestCase):
         self.assertEqual(doc_count, len(names))
 
     def test_versions_agree(self):
-        plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        plugin = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
-        self.assertEqual({build_mcpb.VERSION, server._VERSION, plugin["version"], market["plugins"][0]["version"]},
+        entry = next(entry for entry in market["plugins"] if entry["name"] == plugin["name"])
+        self.assertEqual((ROOT / entry["source"]).resolve(), PLUGIN)
+        self.assertEqual({build_mcpb.VERSION, server._VERSION, plugin["version"], entry["version"]},
                          {build_mcpb.VERSION})
         self.assertIn(f"## {build_mcpb.VERSION}", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
 
     def test_driver_pins_match_requirements(self):
         pins = {p for _, _, _, ps in server.DRIVERS.values() for p in ps}
-        listed = {ln.strip() for ln in (ROOT / "requirements-drivers.txt").read_text(encoding="utf-8").splitlines()
+        listed = {ln.strip() for ln in (PLUGIN / "requirements-drivers.txt").read_text(encoding="utf-8").splitlines()
                   if ln.strip() and not ln.startswith("#")}
         self.assertEqual(pins, listed)
 
     def test_skills_have_front_matter(self):
-        skills = sorted((ROOT / "skills").glob("*/SKILL.md"))
+        skills = sorted((PLUGIN / "skills").glob("*/SKILL.md"))
         self.assertEqual(len(skills), 4)
         for s in skills:
             text = s.read_text(encoding="utf-8")
             self.assertTrue(text.startswith(f"---\nname: {s.parent.name}\ndescription: "), s)
 
     def test_plugin_mcp_config(self):
-        cfg = json.loads((ROOT / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["server"]
+        cfg = json.loads((PLUGIN / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["server"]
         self.assertIn("${CLAUDE_PLUGIN_ROOT}/server/rds_mcp_server.py", cfg["args"])
         self.assertEqual(set(cfg["env"]), set(build_mcpb.USER_ENV) | {"RDS_DB_URL"})
 

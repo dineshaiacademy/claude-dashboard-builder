@@ -1,0 +1,65 @@
+report:
+  title: Store Performance Scorecard
+  subtitle: Rolling 12 months - productivity, margin and weekly momentum by store
+  currency: INR
+  locale: en-IN
+  template: builtin:store-performance
+# HANA Report Studio - report spec
+# Runs against the bundled demo database out of the box (source.type: sqlite).
+# For SAP HANA: set source.type: hana, add userstore_key or HANA_* values in .env, and point the
+# SQL at your calculation views / tables (see references/sap-hana-retail-sql.md).
+source:
+  type: sqlite
+  path: data/demo_retail.sqlite
+  fetch_size: 50000          # rows per round-trip; data streams to disk in chunks of this size
+outputs:
+  excel: output/Store_Performance.xlsx
+  html: output/Store_Performance_Dashboard.html
+  data_dir: data/staged
+  log_dir: logs
+  inline_libs: true           # embed Chart.js + Excel reader so the dashboard works offline
+  excel_max_rows: 2000000     # beyond this the workbook keeps the first N rows; staged files keep all
+
+datasets:
+  - name: store_summary
+    title: Store Summary
+    description: One row per store, rolling 12 months
+    sql: |
+      SELECT s.STORE_ID, s.STORE_NAME, s.REGION, s.CITY, s.FORMAT, s.SQFT,
+             SUM(f.NET_SALES) AS NET_SALES, SUM(f.MARGIN) AS MARGIN,
+             COUNT(DISTINCT f.ORDER_ID) AS ORDERS,
+             SUM(f.NET_SALES) / s.SQFT AS SALES_PER_SQFT
+      FROM FACT_SALES f JOIN DIM_STORE s ON s.STORE_ID = f.STORE_ID
+      WHERE f.SALES_DATE >= '{{days_ago:365}}'
+      GROUP BY s.STORE_ID, s.STORE_NAME, s.REGION, s.CITY, s.FORMAT, s.SQFT
+    formats: {SALES_PER_SQFT: currency, SQFT: int}
+  - name: store_daily
+    title: Store Daily
+    parse_dates: [SALES_DATE]
+    sql: |
+      SELECT f.SALES_DATE, s.REGION, s.STORE_NAME, SUM(f.NET_SALES) AS NET_SALES
+      FROM FACT_SALES f JOIN DIM_STORE s ON s.STORE_ID = f.STORE_ID
+      WHERE f.SALES_DATE >= '{{days_ago:182}}'
+      GROUP BY f.SALES_DATE, s.REGION, s.STORE_NAME
+
+bindings:
+  kpi_stores:     {dataset: store_summary, value: STORE_ID, agg: nunique, format: number}
+  kpi_sales_sqft: {dataset: store_summary, agg: ratio, numerator: NET_SALES, denominator: SQFT, format: currency}
+  kpi_avg_store:  {dataset: store_summary, value: NET_SALES, agg: avg, format: currency}
+  kpi_margin_pct: {dataset: store_summary, agg: ratio, numerator: MARGIN, denominator: NET_SALES, format: percent}
+  region_format:  {dataset: store_summary, x: REGION, series: FORMAT, y: NET_SALES}
+  store_trend:    {dataset: store_daily, x: SALES_DATE, grain: week, series: REGION, y: NET_SALES}
+  store_ranking:
+    dataset: store_summary
+    columns: [STORE_NAME, REGION, FORMAT, NET_SALES, MARGIN, ORDERS, SALES_PER_SQFT]
+    sort_by: NET_SALES
+    top_n: 25
+    labels: {STORE_NAME: Store, NET_SALES: Net sales, SALES_PER_SQFT: Sales / sq ft}
+    formats: {ORDERS: number, SALES_PER_SQFT: currency}
+  bottom_stores:
+    dataset: store_summary
+    columns: [STORE_NAME, REGION, SALES_PER_SQFT]
+    sort_by: SALES_PER_SQFT
+    ascending: true
+    top_n: 10
+    labels: {STORE_NAME: Store, SALES_PER_SQFT: Sales / sq ft}

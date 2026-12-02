@@ -4,7 +4,7 @@
 
 ## Licensing in plain words
 
-- The **software** in this repository, the Claude plugin and the `.mcpb` extension is under the **[MIT License](LICENSE)**.
+- The **Report & Dashboard Studio** Claude plugin and `.mcpb` extension are under the **[MIT License](plugins/server/LICENSE)**.
   Anyone may use, copy, modify, distribute and sell it, for personal **and** commercial purposes, for free.
   The only condition is to keep the copyright and license notice.
 - The **brand** is not part of that grant. The name **Dinesh AI Academy**, the **"DA" logo** (`extension/icon.png`), the founder's photo,

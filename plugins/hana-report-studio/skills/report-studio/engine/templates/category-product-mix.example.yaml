@@ -1,0 +1,50 @@
+report:
+  title: Category & Product Mix
+  subtitle: Category, brand and SKU performance - last 12 months
+  currency: INR
+  locale: en-IN
+  template: builtin:category-product-mix
+# HANA Report Studio - report spec
+# Runs against the bundled demo database out of the box (source.type: sqlite).
+# For SAP HANA: set source.type: hana, add userstore_key or HANA_* values in .env, and point the
+# SQL at your calculation views / tables (see references/sap-hana-retail-sql.md).
+source:
+  type: sqlite
+  path: data/demo_retail.sqlite
+  fetch_size: 50000          # rows per round-trip; data streams to disk in chunks of this size
+outputs:
+  excel: output/Category_Mix.xlsx
+  html: output/Category_Mix_Dashboard.html
+  data_dir: data/staged
+  log_dir: logs
+  inline_libs: true           # embed Chart.js + Excel reader so the dashboard works offline
+  excel_max_rows: 2000000     # beyond this the workbook keeps the first N rows; staged files keep all
+
+datasets:
+  - name: product_daily
+    title: Product Daily
+    parse_dates: [SALES_DATE]
+    sql: |
+      SELECT f.SALES_DATE, p.CATEGORY, p.SUBCATEGORY, p.BRAND, p.PRODUCT_ID, p.SKU, p.PRODUCT_NAME,
+             SUM(f.QTY) AS UNITS, SUM(f.NET_SALES) AS NET_SALES, SUM(f.MARGIN) AS MARGIN
+      FROM FACT_SALES f JOIN DIM_PRODUCT p ON p.PRODUCT_ID = f.PRODUCT_ID
+      WHERE f.SALES_DATE >= '{{months_ago:12}}'
+      GROUP BY f.SALES_DATE, p.CATEGORY, p.SUBCATEGORY, p.BRAND, p.PRODUCT_ID, p.SKU, p.PRODUCT_NAME
+
+bindings:
+  kpi_units:      {dataset: product_daily, value: UNITS, agg: sum, date: SALES_DATE, grain: month, format: number}
+  kpi_skus:       {dataset: product_daily, value: PRODUCT_ID, agg: nunique, date: SALES_DATE, grain: month, format: number}
+  kpi_asp:        {dataset: product_daily, agg: ratio, numerator: NET_SALES, denominator: UNITS, date: SALES_DATE, grain: month, format: currency}
+  kpi_margin_pct: {dataset: product_daily, agg: ratio, numerator: MARGIN, denominator: NET_SALES, date: SALES_DATE, grain: month, format: percent}
+  category_perf:  {dataset: product_daily, x: CATEGORY, y: [NET_SALES, {MARGIN_PCT: "ratio:MARGIN/NET_SALES"}], labels: {NET_SALES: Net sales}, format: currency}
+  brand_share:    {dataset: product_daily, x: BRAND, y: NET_SALES, top_n: 8, others: true}
+  subcategory_rank: {dataset: product_daily, x: SUBCATEGORY, y: NET_SALES, top_n: 12}
+  category_trend: {dataset: product_daily, x: SALES_DATE, grain: month, series: CATEGORY, y: NET_SALES}
+  top_skus:
+    dataset: product_daily
+    group_by: [SKU, PRODUCT_NAME, CATEGORY, BRAND]
+    agg: {UNITS: sum, NET_SALES: sum, MARGIN_PCT: "ratio:MARGIN/NET_SALES", ASP: "ratio:NET_SALES/UNITS"}
+    sort_by: NET_SALES
+    top_n: 25
+    labels: {PRODUCT_NAME: Product, NET_SALES: Net sales, MARGIN_PCT: Margin %, ASP: Avg price}
+    formats: {UNITS: number, ASP: currency}

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store Performance Scorecard</title>
+<!--HRS:THEME-->
+<style>
+:root{--hrs-head:#0F2A2A;--hrs-accent:#13A89E;--hrs-accent-2:#F2B33D;--hrs-c1:#13A89E;--hrs-c2:#3B82F6;--hrs-c3:#F2B33D;--hrs-c4:#E4572E;--hrs-c5:#8E6CEF;}
+</style>
+<script type="application/json" id="hrs-manifest">
+{
+  "name": "Store Performance Scorecard",
+  "category": "Retail \u00b7 Stores",
+  "description": "Ranks every store on sales, productivity (sales per sq ft) and margin, with region/format split and weekly trend.",
+  "audience": "Retail Ops, Regional Managers",
+  "version": "1.0",
+  "slots": {
+    "kpi_stores": {
+      "type": "kpi",
+      "title": "Active Stores"
+    },
+    "kpi_sales_sqft": {
+      "type": "kpi",
+      "title": "Sales per Sq Ft"
+    },
+    "kpi_avg_store": {
+      "type": "kpi",
+      "title": "Avg Sales per Store"
+    },
+    "kpi_margin_pct": {
+      "type": "kpi",
+      "title": "Gross Margin %"
+    },
+    "region_format": {
+      "type": "stacked",
+      "title": "Sales by region and format"
+    },
+    "store_trend": {
+      "type": "line",
+      "title": "Weekly sales by region"
+    },
+    "store_ranking": {
+      "type": "table",
+      "title": "Store ranking"
+    },
+    "bottom_stores": {
+      "type": "table",
+      "title": "Needs attention"
+    }
+  }
+}
+</script>
+</head>
+<body>
+  <header class="hrs-header">
+    <div class="hrs-top">
+      <div class="hrs-brand"><i></i><span>Store Operations</span></div>
+      <div data-hrs-toolbar></div>
+    </div>
+    <h1 data-hrs-meta="title">Store Performance Scorecard</h1>
+    <p data-hrs-meta="subtitle">Ranks every store on sales, productivity (sales per sq ft) and margin, with region/format split and weekly trend.</p>
+    <div class="hrs-chips"><span class="hrs-chip">Source: <b data-hrs-meta="source">–</b></span><span class="hrs-chip">Rows analysed: <b data-hrs-meta="rows">–</b></span><span class="hrs-chip">Workbook: <b data-hrs-meta="excel_file">–</b></span></div>
+  </header>
+  <main class="hrs-main">
+    <div class="hrs-grid">
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_stores"><div class="hrs-kpi-label" data-hrs-title>Active Stores</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_sales_sqft" style="--kpi-accent:#3B82F6"><div class="hrs-kpi-label" data-hrs-title>Sales per Sq Ft</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_avg_store" style="--kpi-accent:#F2B33D"><div class="hrs-kpi-label" data-hrs-title>Avg Sales per Store</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_margin_pct" style="--kpi-accent:#E4572E"><div class="hrs-kpi-label" data-hrs-title>Gross Margin %</div></div>
+      <div class="hrs-card span-7 tall" data-hrs-slot="region_format"><div class="hrs-card-head"><div><h3 data-hrs-title>Sales by region and format</h3><p class="hrs-sub" data-hrs-subtitle>Net sales, stacked by store format</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-5 tall" data-hrs-slot="store_trend"><div class="hrs-card-head"><div><h3 data-hrs-title>Weekly sales by region</h3><p class="hrs-sub" data-hrs-subtitle>Net sales</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-section">Store league table</div>
+      <div class="hrs-card span-8 " data-hrs-slot="store_ranking"><div class="hrs-card-head"><div><h3 data-hrs-title>Store ranking</h3><p class="hrs-sub" data-hrs-subtitle>Top 25 by net sales</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-4 " data-hrs-slot="bottom_stores"><div class="hrs-card-head"><div><h3 data-hrs-title>Needs attention</h3><p class="hrs-sub" data-hrs-subtitle>Lowest sales per sq ft</p></div></div><div data-hrs-body></div></div>
+    </div>
+  </main>
+  <footer class="hrs-foot"><span>Refreshed <b data-hrs-meta="refreshed">–</b> · Built with HANA Report Studio</span><span>Template: Store Performance Scorecard</span></footer>
+<!--HRS:RUNTIME-->
+</body>
+</html>

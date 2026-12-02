@@ -1,0 +1,82 @@
+report:
+  title: Inventory Health & Stock Cover
+  subtitle: Weekly stock snapshots - cover, stock-outs and ageing
+  currency: INR
+  locale: en-IN
+  template: builtin:inventory-health
+# HANA Report Studio - report spec
+# Runs against the bundled demo database out of the box (source.type: sqlite).
+# For SAP HANA: set source.type: hana, add userstore_key or HANA_* values in .env, and point the
+# SQL at your calculation views / tables (see references/sap-hana-retail-sql.md).
+source:
+  type: sqlite
+  path: data/demo_retail.sqlite
+  fetch_size: 50000          # rows per round-trip; data streams to disk in chunks of this size
+outputs:
+  excel: output/Inventory_Health.xlsx
+  html: output/Inventory_Health_Dashboard.html
+  data_dir: data/staged
+  log_dir: logs
+  inline_libs: true           # embed Chart.js + Excel reader so the dashboard works offline
+  excel_max_rows: 2000000     # beyond this the workbook keeps the first N rows; staged files keep all
+
+datasets:
+  - name: inv_weekly
+    title: Inventory Weekly
+    parse_dates: [SNAPSHOT_DATE]
+    sql: |
+      SELECT i.SNAPSHOT_DATE, s.REGION, s.STORE_NAME, p.CATEGORY,
+             SUM(i.ON_HAND_QTY) AS ON_HAND_QTY, SUM(i.ON_HAND_VALUE) AS ON_HAND_VALUE,
+             SUM(i.AVG_DAILY_SALES) AS AVG_DAILY_UNITS, SUM(i.STOCKOUT_FLAG) AS STOCKOUTS, COUNT(*) AS ITEMS,
+             SUM(CASE WHEN i.AGE_DAYS > 90 THEN i.ON_HAND_VALUE ELSE 0 END) AS AGED_VALUE
+      FROM FACT_INVENTORY i
+      JOIN DIM_STORE s ON s.STORE_ID = i.STORE_ID
+      JOIN DIM_PRODUCT p ON p.PRODUCT_ID = i.PRODUCT_ID
+      GROUP BY i.SNAPSHOT_DATE, s.REGION, s.STORE_NAME, p.CATEGORY
+  - name: inv_latest
+    title: Inventory Latest
+    sql: |
+      SELECT s.REGION, s.STORE_NAME, p.CATEGORY,
+             SUM(i.ON_HAND_QTY) AS ON_HAND_QTY, SUM(i.ON_HAND_VALUE) AS ON_HAND_VALUE,
+             SUM(i.AVG_DAILY_SALES) AS AVG_DAILY_UNITS, SUM(i.STOCKOUT_FLAG) AS STOCKOUTS, COUNT(*) AS ITEMS,
+             SUM(CASE WHEN i.AGE_DAYS > 90 THEN i.ON_HAND_VALUE ELSE 0 END) AS AGED_VALUE
+      FROM FACT_INVENTORY i
+      JOIN DIM_STORE s ON s.STORE_ID = i.STORE_ID
+      JOIN DIM_PRODUCT p ON p.PRODUCT_ID = i.PRODUCT_ID
+      WHERE i.SNAPSHOT_DATE = (SELECT MAX(SNAPSHOT_DATE) FROM FACT_INVENTORY)
+      GROUP BY s.REGION, s.STORE_NAME, p.CATEGORY
+  - name: critical_items
+    title: Critical Items
+    sql: |
+      SELECT s.STORE_NAME, s.REGION, p.SKU, p.PRODUCT_NAME, p.CATEGORY,
+             i.ON_HAND_QTY, i.AVG_DAILY_SALES AS AVG_DAILY_UNITS, i.DAYS_OF_SUPPLY
+      FROM FACT_INVENTORY i
+      JOIN DIM_STORE s ON s.STORE_ID = i.STORE_ID
+      JOIN DIM_PRODUCT p ON p.PRODUCT_ID = i.PRODUCT_ID
+      WHERE i.SNAPSHOT_DATE = (SELECT MAX(SNAPSHOT_DATE) FROM FACT_INVENTORY)
+        AND i.DAYS_OF_SUPPLY < 3 AND i.AVG_DAILY_SALES > 0
+    formats: {AVG_DAILY_UNITS: num, DAYS_OF_SUPPLY: num}
+
+bindings:
+  kpi_onhand_value:  {dataset: inv_weekly, value: ON_HAND_VALUE, agg: sum, date: SNAPSHOT_DATE, grain: week, complete_periods_only: false, format: currency}
+  kpi_dos:           {dataset: inv_weekly, agg: ratio, numerator: ON_HAND_QTY, denominator: AVG_DAILY_UNITS, date: SNAPSHOT_DATE, grain: week, complete_periods_only: false, format: number}
+  kpi_stockout_rate: {dataset: inv_weekly, agg: ratio, numerator: STOCKOUTS, denominator: ITEMS, date: SNAPSHOT_DATE, grain: week, complete_periods_only: false, format: percent}
+  kpi_aged_value:    {dataset: inv_weekly, value: AGED_VALUE, agg: sum, date: SNAPSHOT_DATE, grain: week, complete_periods_only: false, format: currency}
+  onhand_trend:      {dataset: inv_weekly, x: SNAPSHOT_DATE, grain: week, complete_periods_only: false, y: ON_HAND_VALUE, labels: {ON_HAND_VALUE: Stock value}}
+  stockout_by_region: {dataset: inv_latest, x: REGION, y: [{STOCKOUT_RATE: "ratio:STOCKOUTS/ITEMS"}], format: percent}
+  dos_by_category:   {dataset: inv_latest, x: CATEGORY, y: [{DAYS_OF_SUPPLY: "ratio:ON_HAND_QTY/AVG_DAILY_UNITS"}], format: number}
+  aged_by_store:
+    dataset: inv_latest
+    group_by: [STORE_NAME, REGION]
+    agg: {AGED_VALUE: sum, ON_HAND_VALUE: sum, AGED_SHARE: "ratio:AGED_VALUE/ON_HAND_VALUE"}
+    sort_by: AGED_VALUE
+    top_n: 15
+    labels: {STORE_NAME: Store, AGED_VALUE: Aged value, ON_HAND_VALUE: Stock value, AGED_SHARE: Aged %}
+    formats: {AGED_SHARE: percent}
+  critical_items:
+    dataset: critical_items
+    columns: [STORE_NAME, REGION, SKU, PRODUCT_NAME, CATEGORY, ON_HAND_QTY, AVG_DAILY_UNITS, DAYS_OF_SUPPLY]
+    sort_by: AVG_DAILY_UNITS
+    top_n: 30
+    labels: {STORE_NAME: Store, PRODUCT_NAME: Product, ON_HAND_QTY: On hand, AVG_DAILY_UNITS: Units / day, DAYS_OF_SUPPLY: Days cover}
+    formats: {ON_HAND_QTY: number, AVG_DAILY_UNITS: number, DAYS_OF_SUPPLY: number}

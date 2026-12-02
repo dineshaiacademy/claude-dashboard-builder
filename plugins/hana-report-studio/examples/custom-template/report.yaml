@@ -1,0 +1,17 @@
+report: {title: Regional Sales Pack, subtitle: Custom company template, template: templates/regional_sales_pack.html}
+source: {type: sqlite, path: data/demo_retail.sqlite}
+outputs: {excel: output/Regional_Sales_Pack.xlsx, html: output/Regional_Sales_Pack.html, data_dir: data/staged}
+datasets:
+  - name: sales
+    parse_dates: [SALES_DATE]
+    sql: |
+      SELECT f.SALES_DATE, s.REGION, p.PRODUCT_NAME, SUM(f.NET_SALES) AS NET_SALES, SUM(f.QTY) AS UNITS, SUM(f.MARGIN) AS MARGIN
+      FROM FACT_SALES f JOIN DIM_STORE s ON s.STORE_ID=f.STORE_ID JOIN DIM_PRODUCT p ON p.PRODUCT_ID=f.PRODUCT_ID
+      WHERE f.SALES_DATE >= '{{months_ago:12}}' GROUP BY f.SALES_DATE, s.REGION, p.PRODUCT_NAME
+bindings:
+  revenue: {dataset: sales, value: NET_SALES, agg: sum, date: SALES_DATE, grain: month, format: currency}
+  units:   {dataset: sales, value: UNITS, agg: sum, date: SALES_DATE, grain: month, format: number}
+  margin:  {dataset: sales, agg: ratio, numerator: MARGIN, denominator: NET_SALES, date: SALES_DATE, grain: month, format: percent}
+  sales_trend:  {dataset: sales, x: SALES_DATE, grain: month, y: NET_SALES}
+  region_split: {dataset: sales, x: REGION, y: NET_SALES}
+  top_products: {dataset: sales, group_by: [PRODUCT_NAME], agg: {NET_SALES: sum, UNITS: sum}, sort_by: NET_SALES, top_n: 8, formats: {UNITS: number}}

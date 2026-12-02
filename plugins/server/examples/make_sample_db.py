@@ -1,5 +1,5 @@
 """Create examples/sample_sales.sqlite: a small demo database (customers, products, orders) to try the plugin with no
-real database. Run from the repository root:  python examples/make_sample_db.py
+real database. Run from the plugin directory:  python examples/make_sample_db.py
 """
 import random
 import sqlite3

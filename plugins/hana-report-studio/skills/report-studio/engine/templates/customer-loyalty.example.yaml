@@ -1,0 +1,72 @@
+report:
+  title: Customer & Loyalty Insights
+  subtitle: Identified customers - rolling 12 months
+  currency: INR
+  locale: en-IN
+  template: builtin:customer-loyalty
+# HANA Report Studio - report spec
+# Runs against the bundled demo database out of the box (source.type: sqlite).
+# For SAP HANA: set source.type: hana, add userstore_key or HANA_* values in .env, and point the
+# SQL at your calculation views / tables (see references/sap-hana-retail-sql.md).
+source:
+  type: sqlite
+  path: data/demo_retail.sqlite
+  fetch_size: 50000          # rows per round-trip; data streams to disk in chunks of this size
+outputs:
+  excel: output/Customer_Loyalty.xlsx
+  html: output/Customer_Loyalty_Dashboard.html
+  data_dir: data/staged
+  log_dir: logs
+  inline_libs: true           # embed Chart.js + Excel reader so the dashboard works offline
+  excel_max_rows: 2000000     # beyond this the workbook keeps the first N rows; staged files keep all
+
+datasets:
+  - name: customer_summary
+    title: Customer Summary
+    sql: |
+      SELECT c.CUSTOMER_ID, c.SEGMENT, c.LOYALTY_TIER, c.CITY,
+             COUNT(DISTINCT f.ORDER_ID) AS ORDERS, SUM(f.NET_SALES) AS NET_SALES,
+             MIN(f.SALES_DATE) AS FIRST_PURCHASE, MAX(f.SALES_DATE) AS LAST_PURCHASE,
+             CASE WHEN COUNT(DISTINCT f.ORDER_ID) > 1 THEN 1 ELSE 0 END AS IS_REPEAT,
+             CASE WHEN SUM(f.NET_SALES) < 2000 THEN '1. Under 2K'
+                  WHEN SUM(f.NET_SALES) < 10000 THEN '2. 2K-10K'
+                  WHEN SUM(f.NET_SALES) < 50000 THEN '3. 10K-50K'
+                  ELSE '4. 50K+' END AS SPEND_BAND
+      FROM FACT_SALES f JOIN DIM_CUSTOMER c ON c.CUSTOMER_ID = f.CUSTOMER_ID
+      WHERE f.SALES_DATE >= '{{days_ago:365}}'
+      GROUP BY c.CUSTOMER_ID, c.SEGMENT, c.LOYALTY_TIER, c.CITY
+    parse_dates: [FIRST_PURCHASE, LAST_PURCHASE]
+  - name: customer_daily
+    title: Customer Daily
+    parse_dates: [SALES_DATE]
+    sql: |
+      SELECT f.SALES_DATE, f.CUSTOMER_ID, SUM(f.NET_SALES) AS NET_SALES
+      FROM FACT_SALES f
+      WHERE f.CUSTOMER_ID IS NOT NULL AND f.SALES_DATE >= '{{days_ago:365}}'
+      GROUP BY f.SALES_DATE, f.CUSTOMER_ID
+  - name: member_daily
+    title: Member Sales Daily
+    parse_dates: [SALES_DATE]
+    sql: |
+      SELECT f.SALES_DATE, SUM(f.NET_SALES) AS NET_SALES,
+             SUM(CASE WHEN c.LOYALTY_TIER IN ('Silver','Gold','Platinum') THEN f.NET_SALES ELSE 0 END) AS LOYALTY_SALES
+      FROM FACT_SALES f LEFT JOIN DIM_CUSTOMER c ON c.CUSTOMER_ID = f.CUSTOMER_ID
+      WHERE f.SALES_DATE >= '{{days_ago:365}}'
+      GROUP BY f.SALES_DATE
+
+bindings:
+  kpi_customers:     {dataset: customer_daily, value: CUSTOMER_ID, agg: nunique, date: SALES_DATE, grain: month, format: number}
+  kpi_repeat:        {dataset: customer_summary, value: IS_REPEAT, agg: avg, format: percent}
+  kpi_spend:         {dataset: customer_summary, value: NET_SALES, agg: avg, format: currency}
+  kpi_loyalty_share: {dataset: member_daily, agg: ratio, numerator: LOYALTY_SALES, denominator: NET_SALES, date: SALES_DATE, grain: month, format: percent}
+  active_trend:      {dataset: customer_daily, x: SALES_DATE, grain: month, y: CUSTOMER_ID, agg: nunique, labels: {CUSTOMER_ID: Active customers}, format: number}
+  tier_mix:          {dataset: customer_summary, x: LOYALTY_TIER, y: NET_SALES}
+  segment_value:     {dataset: customer_summary, x: SEGMENT, y: [NET_SALES, {CUSTOMERS: "count:*"}], labels: {NET_SALES: Net sales}, format: currency}
+  spend_bands:       {dataset: customer_summary, x: SPEND_BAND, y: "*", agg: count, sort: asc, labels: {Count: Customers}, format: number}
+  top_customers:
+    dataset: customer_summary
+    columns: [CUSTOMER_ID, SEGMENT, LOYALTY_TIER, CITY, ORDERS, NET_SALES, LAST_PURCHASE]
+    sort_by: NET_SALES
+    top_n: 20
+    labels: {CUSTOMER_ID: Customer, LOYALTY_TIER: Tier, NET_SALES: Net sales, LAST_PURCHASE: Last purchase}
+    formats: {ORDERS: number}

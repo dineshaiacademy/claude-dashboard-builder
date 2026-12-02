@@ -2,7 +2,7 @@
 
 Thank you for your interest in **Report & Dashboard Studio**.
 
-The code is open source under the [MIT License](LICENSE) — you are free to fork it and adapt it under those terms (see [BRANDING.md](BRANDING.md) for use of the Dinesh AI Academy name and logo).
+Report & Dashboard Studio is open source under the [MIT License](plugins/server/LICENSE). See [BRANDING.md](BRANDING.md) for use of the Dinesh AI Academy name and logo.
 
 The official repository is **maintained by Dinesh AI Academy**, and changes to it are made by the maintainer only:
 

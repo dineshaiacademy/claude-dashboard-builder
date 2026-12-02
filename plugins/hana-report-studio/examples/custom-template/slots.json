@@ -1,0 +1,8 @@
+{
+  "revenue":       {"pos": [15, 2], "type": "kpi", "title": "Revenue"},
+  "units":         {"pos": [16, 2], "type": "kpi", "title": "Units"},
+  "margin":        {"pos": [17, 2], "type": "kpi", "title": "Margin"},
+  "sales_trend":   {"pos": [20, 21], "type": "line", "title": "Monthly sales"},
+  "region_split":  {"pos": [21, 21], "type": "pie", "title": "Sales by region"},
+  "top_products":  {"pos": [24, 0], "type": "table", "title": "Top products"}
+}

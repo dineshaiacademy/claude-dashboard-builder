@@ -1,13 +1,9 @@
-<p align="center"><img src="assets/banner.svg" alt="Report & Dashboard Studio by Dinesh AI Academy" width="100%"></p>
-
 # Report & Dashboard Studio for Claude
 
 Report & Dashboard Studio is a Claude plugin and Claude Desktop extension (MCP) that turns data in **SAP HANA,
 PostgreSQL, SQL Server / Azure SQL, MySQL / MariaDB, Oracle, SQLite** — or any SQLAlchemy database — into finished
 **HTML dashboards, Excel workbooks, CSV extracts and printable reports**, saves them as re-runnable report specs, and
 publishes them to **OneDrive or SharePoint** with a **daily refresh**. It has 24 read-only tools and four skills.
-
-<p align="center"><img src="assets/dashboard-preview.png" alt="Example dashboard built from the sample database" width="85%"></p>
 
 ## What it does
 
@@ -24,20 +20,33 @@ publishes them to **OneDrive or SharePoint** with a **daily refresh**. It has 24
 **Report types:** KPI tiles (with ▲/▼ change vs. a previous period), charts (bar, line, area, pie, doughnut,
 horizontal bar, stacked bar, scatter, radar), data tables, text blocks; *dashboard* or printable *report* layout.
 **Templates:** seven themes — `executive`, `sales`, `finance`, `operations`, `hr`, `minimal`, `dark` — or your own HTML
-template with `{{TITLE}}`, `{{CONTENT}}`, `{{SCRIPTS}}` placeholders ([example](examples/custom-template.html)).
+template with `{{TITLE}}`, `{{CONTENT}}`, `{{SCRIPTS}}` placeholders ([example](plugins/server/examples/custom-template.html)).
 
-**Skills** (in [`skills/`](skills)): `build-dashboard`, `build-report`, `publish-and-schedule`, `connect-database`.
+**Skills** (in [`plugins/server/skills/`](plugins/server/skills)): `build-dashboard`, `build-report`, `publish-and-schedule`, `connect-database`.
+
+## HANA Report Studio plugin
+
+The same marketplace also includes [HANA Report Studio](plugins/hana-report-studio/README.md). Its eight skills cover
+chunked SAP HANA extracts, formatted Excel workbooks, seven dashboard templates, custom HTML template import,
+workbook reuse, and scheduled refresh. The [custom template example](plugins/hana-report-studio/examples/custom-template/)
+includes the source HTML, slot mappings, and a report spec.
+
+The plugin runs its own Python engine. Its README lists the runtime requirements and optional SAP HANA and
+Microsoft 365 connectors. Its manifest identifies it as proprietary.
 
 ## Install as a Claude plugin (Claude Code / Cowork)
 
 Requires [uv](https://docs.astral.sh/uv/getting-started/installation/) (it provides Python and the packages).
+From PowerShell in this repository, add the local marketplace and run the install command for each plugin you want.
 
-```text
-/plugin marketplace add dineshaiacademy/server-claude-plugin
-/plugin install server@dinesh-ai-academy
+```powershell
+claude plugin marketplace add "$((Get-Location).Path)"
+claude plugin install server@dinesh-ai-academy
+claude plugin install hana-report-studio@dinesh-ai-academy
 ```
 
-Set the connection as environment variables before starting Claude (or put them in your shell profile), then restart:
+For Report & Dashboard Studio (`server`), set the connection as environment variables before starting Claude
+(or put them in your shell profile), then restart:
 
 | Variable | Example |
 |---|---|
@@ -47,7 +56,7 @@ Set the connection as environment variables before starting Claude (or put them 
 | `RDS_DB_USER` / `RDS_DB_PASSWORD` | a **read-only** login |
 | `RDS_DB_SCHEMA` | optional default schema |
 | `RDS_DB_URL` | instead of the above: any SQLAlchemy URL |
-| `RDS_CONNECTIONS_FILE` | optional JSON with more named connections ([example](examples/connections.example.json)) |
+| `RDS_CONNECTIONS_FILE` | optional JSON with more named connections ([example](plugins/server/examples/connections.example.json)) |
 | `RDS_HOME` | working folder for specs and outputs (default `~/ReportDashboardStudio`) |
 | `RDS_PUBLISH_TO` | default destination: SharePoint/OneDrive URL, `onedrive:user@company.com/Folder`, or a synced folder |
 | `RDS_M365_TENANT_ID` / `RDS_M365_CLIENT_ID` / `RDS_M365_CLIENT_SECRET` | only for upload through Microsoft Graph |
@@ -74,15 +83,16 @@ The first use of PostgreSQL, SQL Server, Oracle or SAP HANA downloads that datab
 - “Publish the dashboard to https://contoso.sharepoint.com/sites/Sales/Shared Documents/Dashboards and refresh it
   every day at 7 am.”
 
-Try it without a database: set `RDS_DB_TYPE=sqlite` and `RDS_DB_NAME=<repo>/examples/sample_sales.sqlite`
-(a demo database of customers, products and 3,000 orders; regenerate it with `python examples/make_sample_db.py`). Example specs: [daily sales dashboard](examples/daily-sales-dashboard.json),
-[monthly finance report](examples/monthly-finance-report.json).
+To try it with SQLite, run `python plugins/server/examples/make_sample_db.py` from the repository root. Set
+`RDS_DB_TYPE=sqlite` and `RDS_DB_NAME=<repo>/plugins/server/examples/sample_sales.sqlite`. The generator creates
+customers, products, and 3,000 orders. Example specs include a [daily sales dashboard](plugins/server/examples/daily-sales-dashboard.json)
+and a [monthly finance report](plugins/server/examples/monthly-finance-report.json).
 
 ## Publishing and daily refresh
 
 - **Synced folder** (no setup): publish to your OneDrive / synced SharePoint folder; the OneDrive app uploads it.
 - **Microsoft Graph** (unattended, works on a server): an Entra app registration with `Sites.Selected` (recommended),
-  `Sites.ReadWrite.All` or `Files.ReadWrite.All`. Step-by-step: [docs/microsoft365-setup.md](docs/microsoft365-setup.md).
+  `Sites.ReadWrite.All` or `Files.ReadWrite.All`. Follow the [Microsoft 365 setup guide](plugins/server/docs/microsoft365-setup.md).
 - **Daily refresh:** saved specs live in `<working folder>/reports/`. Claude gives you the exact Windows Task Scheduler
   or cron command (`get_refresh_schedule`); the scheduler runs the server with `--refresh-all`, using settings from
   `<working folder>/refresh.env` (you type the passwords into it yourself). Each run re-queries the data, rewrites the
@@ -124,21 +134,18 @@ version, add a `CHANGELOG.md` entry, build, verify against `SHA256SUMS.txt`, com
 ## Run the offline checks
 
 ```text
-uv run --no-project --with-requirements requirements.txt python -m unittest discover -s tests -v
+uv run --no-project --with-requirements plugins/server/requirements.txt python -m unittest discover -s tests -v
 ```
 
 ## Repository layout
 
 ```text
-.claude-plugin/        plugin.json and marketplace.json (Claude Code / Cowork plugin)
-.mcp.json              how the plugin starts the MCP server
-skills/                build-dashboard · build-report · publish-and-schedule · connect-database
-server/rds_mcp_server.py   the MCP server (also the --refresh-all runner)
-extension/             Claude Desktop extension launcher, README and icon
-setup/build_mcpb.py    builds the .mcpb bundles
-examples/              sample database, dashboard/report specs, connections and template examples
-docs/                  Microsoft 365 / SharePoint setup
-tests/                 offline tests
+.claude-plugin/              marketplace for both Claude plugins
+plugins/server/              Report & Dashboard Studio plugin and shared MCP server
+plugins/hana-report-studio/   HANA Report Studio plugin, reporting engine, and templates
+extension/                   Claude Desktop extension launcher, README, and icon
+setup/build_mcpb.py          packages the extension with the shared MCP server
+tests/                       offline tests
 ```
 
 ## Security & support
@@ -155,7 +162,7 @@ If Report & Dashboard Studio saved you time, you can buy us a coffee. Your suppo
 
 ## License
 
-The software is released under the [MIT License](LICENSE). The Dinesh AI Academy name, logo and tagline are trademarks
+Report & Dashboard Studio (`server`) and its Desktop extension use the [MIT License](plugins/server/LICENSE). The Dinesh AI Academy name, logo and tagline are trademarks
 and are not covered by that license — see [BRANDING.md](BRANDING.md). Database drivers have their own terms — see
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 

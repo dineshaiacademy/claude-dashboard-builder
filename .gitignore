@@ -1,6 +1,7 @@
 # Local credentials and settings
 .env
 .env.*
+!/plugins/hana-report-studio/skills/report-studio/engine/project_files/.env.example
 refresh.env
 connections.json
 info.txt
@@ -13,7 +14,8 @@ __pycache__/
 *.log
 *.bak
 dist/
-server/lib/
+/plugins/server/server/lib/
+/plugins/server/examples/sample_sales.sqlite
 
 # Local project notes and scripts
 /project-log.md

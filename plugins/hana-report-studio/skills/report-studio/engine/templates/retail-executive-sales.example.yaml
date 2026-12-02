@@ -1,0 +1,54 @@
+report:
+  title: Executive Sales Overview
+  subtitle: Net sales, orders, basket and margin - last 18 months
+  currency: INR
+  locale: en-IN
+  template: builtin:retail-executive-sales
+# HANA Report Studio - report spec
+# Runs against the bundled demo database out of the box (source.type: sqlite).
+# For SAP HANA: set source.type: hana, add userstore_key or HANA_* values in .env, and point the
+# SQL at your calculation views / tables (see references/sap-hana-retail-sql.md).
+source:
+  type: sqlite
+  path: data/demo_retail.sqlite
+  fetch_size: 50000          # rows per round-trip; data streams to disk in chunks of this size
+outputs:
+  excel: output/Executive_Sales.xlsx
+  html: output/Executive_Sales_Dashboard.html
+  data_dir: data/staged
+  log_dir: logs
+  inline_libs: true           # embed Chart.js + Excel reader so the dashboard works offline
+  excel_max_rows: 2000000     # beyond this the workbook keeps the first N rows; staged files keep all
+
+datasets:
+  - name: sales_daily
+    title: Sales Daily
+    description: Net sales by day, store, channel and category
+    parse_dates: [SALES_DATE]
+    sql: |
+      SELECT f.SALES_DATE, s.REGION, s.STORE_NAME, f.CHANNEL, p.CATEGORY,
+             SUM(f.NET_SALES) AS NET_SALES, SUM(f.MARGIN) AS MARGIN,
+             SUM(f.QTY) AS UNITS, COUNT(DISTINCT f.ORDER_ID) AS ORDERS
+      FROM FACT_SALES f
+      JOIN DIM_STORE s   ON s.STORE_ID = f.STORE_ID
+      JOIN DIM_PRODUCT p ON p.PRODUCT_ID = f.PRODUCT_ID
+      WHERE f.SALES_DATE >= '{{months_ago:18}}'
+      GROUP BY f.SALES_DATE, s.REGION, s.STORE_NAME, f.CHANNEL, p.CATEGORY
+
+bindings:
+  kpi_net_sales:  {dataset: sales_daily, value: NET_SALES, agg: sum, date: SALES_DATE, grain: month, format: currency}
+  kpi_orders:     {dataset: sales_daily, value: ORDERS, agg: sum, date: SALES_DATE, grain: month, format: number}
+  kpi_aov:        {dataset: sales_daily, agg: ratio, numerator: NET_SALES, denominator: ORDERS, date: SALES_DATE, grain: month, format: currency}
+  kpi_margin_pct: {dataset: sales_daily, agg: ratio, numerator: MARGIN, denominator: NET_SALES, date: SALES_DATE, grain: month, format: percent}
+  sales_trend:    {dataset: sales_daily, x: SALES_DATE, grain: month, y: [NET_SALES, MARGIN], agg: sum, labels: {NET_SALES: Net sales, MARGIN: Margin}}
+  channel_mix:    {dataset: sales_daily, x: CHANNEL, y: NET_SALES}
+  sales_by_region: {dataset: sales_daily, x: REGION, y: NET_SALES}
+  category_sales: {dataset: sales_daily, x: CATEGORY, y: NET_SALES}
+  top_stores:
+    dataset: sales_daily
+    group_by: [STORE_NAME, REGION]
+    agg: {NET_SALES: sum, MARGIN: sum, ORDERS: sum, UNITS: sum, MARGIN_PCT: "ratio:MARGIN/NET_SALES", AOV: "ratio:NET_SALES/ORDERS"}
+    sort_by: NET_SALES
+    top_n: 15
+    labels: {STORE_NAME: Store, NET_SALES: Net sales, MARGIN_PCT: Margin %, AOV: Avg order}
+    formats: {MARGIN_PCT: percent, AOV: currency, ORDERS: number, UNITS: number}

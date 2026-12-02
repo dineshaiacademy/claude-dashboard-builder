@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer &amp; Loyalty Insights</title>
+<!--HRS:THEME-->
+<style>
+:root{--hrs-head:#3A0F24;--hrs-accent:#EC4899;--hrs-accent-2:#8B5CF6;--hrs-c1:#EC4899;--hrs-c2:#8B5CF6;--hrs-c3:#F59E0B;--hrs-c4:#14B8A6;--hrs-c5:#3B82F6;}
+</style>
+<script type="application/json" id="hrs-manifest">
+{
+  "name": "Customer & Loyalty Insights",
+  "category": "Retail \u00b7 Customer",
+  "description": "Active customers, repeat rate, spend per customer and loyalty-tier contribution.",
+  "audience": "CRM, Marketing, Loyalty",
+  "version": "1.0",
+  "slots": {
+    "kpi_customers": {
+      "type": "kpi",
+      "title": "Active Customers"
+    },
+    "kpi_repeat": {
+      "type": "kpi",
+      "title": "Repeat Customer Rate"
+    },
+    "kpi_spend": {
+      "type": "kpi",
+      "title": "Avg Spend per Customer"
+    },
+    "kpi_loyalty_share": {
+      "type": "kpi",
+      "title": "Loyalty Member Sales Share"
+    },
+    "active_trend": {
+      "type": "bar",
+      "title": "Active customers per month"
+    },
+    "tier_mix": {
+      "type": "donut",
+      "title": "Sales by loyalty tier"
+    },
+    "segment_value": {
+      "type": "combo",
+      "title": "Value by segment"
+    },
+    "spend_bands": {
+      "type": "bar",
+      "title": "Customers by spend band"
+    },
+    "top_customers": {
+      "type": "table",
+      "title": "Top customers"
+    }
+  }
+}
+</script>
+</head>
+<body>
+  <header class="hrs-header">
+    <div class="hrs-top">
+      <div class="hrs-brand"><i></i><span>Customer</span></div>
+      <div data-hrs-toolbar></div>
+    </div>
+    <h1 data-hrs-meta="title">Customer &amp; Loyalty Insights</h1>
+    <p data-hrs-meta="subtitle">Active customers, repeat rate, spend per customer and loyalty-tier contribution.</p>
+    <div class="hrs-chips"><span class="hrs-chip">Source: <b data-hrs-meta="source">–</b></span><span class="hrs-chip">Rows analysed: <b data-hrs-meta="rows">–</b></span><span class="hrs-chip">Workbook: <b data-hrs-meta="excel_file">–</b></span></div>
+  </header>
+  <main class="hrs-main">
+    <div class="hrs-grid">
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_customers"><div class="hrs-kpi-label" data-hrs-title>Active Customers</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_repeat" style="--kpi-accent:#8B5CF6"><div class="hrs-kpi-label" data-hrs-title>Repeat Customer Rate</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_spend" style="--kpi-accent:#F59E0B"><div class="hrs-kpi-label" data-hrs-title>Avg Spend per Customer</div></div>
+      <div class="hrs-card hrs-kpi span-3" data-hrs-slot="kpi_loyalty_share" style="--kpi-accent:#14B8A6"><div class="hrs-kpi-label" data-hrs-title>Loyalty Member Sales Share</div></div>
+      <div class="hrs-card span-8 tall" data-hrs-slot="active_trend"><div class="hrs-card-head"><div><h3 data-hrs-title>Active customers per month</h3><p class="hrs-sub" data-hrs-subtitle>Distinct identified customers</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-4 tall" data-hrs-slot="tier_mix"><div class="hrs-card-head"><div><h3 data-hrs-title>Sales by loyalty tier</h3><p class="hrs-sub" data-hrs-subtitle>Net sales</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-6 " data-hrs-slot="segment_value"><div class="hrs-card-head"><div><h3 data-hrs-title>Value by segment</h3><p class="hrs-sub" data-hrs-subtitle>Customers and spend</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-card span-6 " data-hrs-slot="spend_bands"><div class="hrs-card-head"><div><h3 data-hrs-title>Customers by spend band</h3><p class="hrs-sub" data-hrs-subtitle>Lifetime net sales in period</p></div></div><div data-hrs-body></div></div>
+      <div class="hrs-section">Best customers</div>
+      <div class="hrs-card span-12 " data-hrs-slot="top_customers"><div class="hrs-card-head"><div><h3 data-hrs-title>Top customers</h3><p class="hrs-sub" data-hrs-subtitle>Ranked by net sales</p></div></div><div data-hrs-body></div></div>
+    </div>
+  </main>
+  <footer class="hrs-foot"><span>Refreshed <b data-hrs-meta="refreshed">–</b> · Built with HANA Report Studio</span><span>Template: Customer &amp; Loyalty Insights</span></footer>
+<!--HRS:RUNTIME-->
+</body>
+</html>

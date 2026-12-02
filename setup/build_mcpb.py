@@ -38,10 +38,11 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SERVER = ROOT / "server" / "rds_mcp_server.py"
+SERVER_PLUGIN = ROOT / "plugins" / "server"
+SERVER = SERVER_PLUGIN / "server" / "rds_mcp_server.py"
 EXT = ROOT / "extension"
 DIST = ROOT / "dist"
-REQUIREMENTS = ROOT / "requirements.txt"
+REQUIREMENTS = SERVER_PLUGIN / "requirements.txt"
 PY_VERSIONS = ["3.11", "3.12", "3.13", "3.14"]  # 3.10 is end of life
 
 # target -> (manifest platform, uv --python-platform, the Python command Desktop runs)
@@ -258,7 +259,7 @@ def build(uv: str, target: str, tools: list[dict], stage: Path, out: Path) -> No
     (work / "server").mkdir(parents=True)
     shutil.copy2(SERVER, work / "server" / SERVER.name)
     shutil.copy2(EXT / "launch.py", work / "server" / "launch.py")
-    for src, dst in ((ROOT / "LICENSE", "LICENSE"), (EXT / "README.md", "README.md"), (EXT / "icon.png", "icon.png")):
+    for src, dst in ((SERVER_PLUGIN / "LICENSE", "LICENSE"), (EXT / "README.md", "README.md"), (EXT / "icon.png", "icon.png")):
         shutil.copy2(src, work / dst)
 
     reqs = [ln.strip() for ln in REQUIREMENTS.read_text(encoding="utf-8").splitlines()
