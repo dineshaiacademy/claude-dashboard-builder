@@ -1,0 +1,21 @@
+{
+  "name": "dinesh-ai-academy",
+  "owner": {
+    "name": "Dinesh AI Academy",
+    "email": "support@dineshaiacademy.com",
+    "url": "https://dineshaiacademy.com"
+  },
+  "metadata": {
+    "description": "Claude plugins by Dinesh AI Academy."
+  },
+  "plugins": [
+    {
+      "name": "report-dashboard-studio",
+      "source": "./",
+      "description": "Reports and HTML dashboards from any SQL database, published to OneDrive / SharePoint with daily refresh.",
+      "version": "1.0.0",
+      "category": "data",
+      "author": {"name": "Dinesh AI Academy", "url": "https://dineshaiacademy.com"}
+    }
+  ]
+}
