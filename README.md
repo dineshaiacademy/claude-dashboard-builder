@@ -1,9 +1,9 @@
-# Report & Dashboard Studio for Claude
+# Naya · Report & Dashboard Studio for Claude
 
 Report & Dashboard Studio is a Claude plugin and Claude Desktop extension (MCP) that turns data in **SAP HANA,
 PostgreSQL, SQL Server / Azure SQL, MySQL / MariaDB, Oracle, SQLite** — or any SQLAlchemy database — into finished
 **HTML dashboards, Excel workbooks, CSV extracts and printable reports**, saves them as re-runnable report specs, and
-publishes them to **OneDrive or SharePoint** with a **daily refresh**. It has 24 read-only tools and four skills.
+publishes them to **OneDrive or SharePoint** with a **daily refresh**. Naya is its reporting assistant from Dinesh AI Academy.
 
 Download from [GitHub Releases](https://github.com/dineshaiacademy/claude-dashboard-builder/releases). The verified
 release process provides SHA-256 checksums, a dated dependency scan, and a software bill of materials for each
@@ -25,8 +25,6 @@ bundle. See the [security policy and download verification steps](SECURITY.md#ve
 horizontal bar, stacked bar, scatter, radar), data tables, text blocks; *dashboard* or printable *report* layout.
 **Templates:** seven themes — `executive`, `sales`, `finance`, `operations`, `hr`, `minimal`, `dark` — or your own HTML
 template with `{{TITLE}}`, `{{CONTENT}}`, `{{SCRIPTS}}` placeholders ([example](plugins/server/examples/custom-template.html)).
-
-**Skills** (in [`plugins/server/skills/`](plugins/server/skills)): `build-dashboard`, `build-report`, `publish-and-schedule`, `connect-database`.
 
 ## HANA Report Studio plugin
 
@@ -75,20 +73,50 @@ For Report & Dashboard Studio (`dashboard-builder`), set the connection as envir
    on Windows or `python3` on macOS and Linux.
 2. In Claude Desktop, open **Settings → Extensions → Advanced settings → Install Extension**, choose the `.mcpb`, and
    follow the prompts.
-3. Open **Report & Dashboard Studio → Configure**: database type, host, port, database, read-only user and password,
+3. Open **Naya · Report & Dashboard Studio → Configure** (shown as **Report & Dashboard Studio** in earlier releases).
+   Set the database type, host, port, database, read-only user and password,
    default schema, working folder, publish destination and (optionally) the Microsoft 365 app. Every field is
    optional; Claude tells you what is missing the first time you ask.
 
 The first use of PostgreSQL, SQL Server, Oracle or SAP HANA downloads that database driver once (needs internet).
 
-## Use it in Claude
+## How to start
 
-- “Test the connection and list the tables.”
-- “Build an executive dashboard of sales for the last 30 days: revenue, orders, average order value, a daily trend,
-  revenue by region and the top 10 customers.”
-- “Create a monthly finance report as Excel with one sheet per cost centre.”
-- “Publish the dashboard to https://contoso.sharepoint.com/sites/Sales/Shared Documents/Dashboards and refresh it
-  every day at 7 am.”
+Open `/dashboard-builder:naya` for the skill menu, or `/dashboard-builder:prompt-library` for copy-ready examples. Add a topic such as `Excel` or `OneDrive` after the prompt-library command to filter the examples. [Browse the prompt library](prompts/README.md)
+
+> Naya, build a sales dashboard from SAP HANA for the last 30 days. Show revenue, orders, a daily trend, and sales by region. Save the HTML locally.
+
+In Claude Code, open a session after installing the plugin and type `/dashboard-builder:` to see its skills together.
+Run `/dashboard-builder:naya` by itself for the menu, or add your request on the same line.
+
+| Skill | Use it to |
+| --- | --- |
+| `/dashboard-builder:naya` | See what Naya can do or hand off a request |
+| `/dashboard-builder:prompt-library` | Browse example prompts and learn which skill to use |
+| `/dashboard-builder:connect-database` | Set up or test a database connection |
+| `/dashboard-builder:extract-data` | Query a database and deliver Excel, CSV, JSON or HTML files |
+| `/dashboard-builder:link-template` | Adapt an HTML template and link it to query data |
+| `/dashboard-builder:refresh-data` | Rerun or schedule a saved dashboard or export |
+| `/dashboard-builder:automate-report` | Build, deliver and schedule a complete reporting workflow |
+| `/dashboard-builder:build-dashboard` | Create an HTML dashboard with KPIs, charts and tables |
+| `/dashboard-builder:excel-dashboard` | Build a Dashboard tab with native Excel visuals and filterable data sheets |
+| `/dashboard-builder:build-report` | Export a workbook, CSV or printable report |
+| `/dashboard-builder:publish-and-schedule` | Publish to OneDrive or SharePoint or set up a refresh |
+
+With the Claude Desktop `.mcpb`, enable the extension and ask in chat. For example, “Naya, test my SAP HANA connection.”
+The slash commands above come from the Claude Code plugin.
+
+## Build a dashboard inside Excel
+
+> Naya, build a native Excel dashboard from my SAP HANA sales connection for the last 30 days. Show revenue in INR, order count, a weekly trend and sales by region. Save `retail-sales.xlsx` to my synced OneDrive Sales Reports folder after I review the draft.
+
+Open the workbook's **Dashboard** tab for the KPI cells and charts. Use the data tabs to trace the figures back to their query results. Save to a local or synced folder, an approved SharePoint destination, or a connected app that can transfer workbook files. A saved spec can rebuild the workbook at the same path on a schedule. [Excel dashboard setup and runnable example](plugins/server/docs/excel-dashboard.md)
+
+## Build a linked dashboard from your own template
+
+> Naya, use the retail HTML template in `SAP-HANA/dashboard_html/templates` on my OneDrive. Inspect what data it needs and build the dashboard from my connected SAP HANA database. Save `index.html` to `SAP-HANA/dashboard_html` and put JSON, Excel, and CSV in `data/`. Make Excel the default and let me switch sources. Show me the draft, then set up a daily refresh at 7 AM India time using my synced OneDrive folder.
+
+Naya uses the original template to identify the fields for each visual, then builds from a saved read-only SQL spec. The dashboard can read JSON, Excel (`.xlsx`), or CSV directly. Choose a default and switch among the files generated for the project. Use a synced folder for unattended OneDrive delivery, or configure an approved Microsoft Graph destination for SharePoint. You can also use an existing connector interactively if it supports file transfers. [Linked report setup, sample template, and refresh instructions](plugins/server/docs/linked-report-projects.md)
 
 To try it with SQLite, run `python plugins/server/examples/make_sample_db.py` from the repository root. Set
 `RDS_DB_TYPE=sqlite` and `RDS_DB_NAME=<repo>/plugins/server/examples/sample_sales.sqlite`. The generator creates

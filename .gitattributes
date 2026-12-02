@@ -1,1 +1,2 @@
 /plugins/hana-report-studio/skills/report-studio/engine/project_files/refresh.sh text eol=lf
+/plugins/server/server/browser/xlsx.mini.min.js -text -diff

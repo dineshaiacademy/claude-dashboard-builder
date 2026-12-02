@@ -14,9 +14,12 @@ The `dashboard-builder` plugin (Report & Dashboard Studio) and its Desktop exten
 | [SAP HANA client for Python (hdbcli)](https://pypi.org/project/hdbcli/) | 2.30.32 | SAP Developer License Agreement | No, installed on first SAP HANA use |
 | [sqlalchemy-hana](https://pypi.org/project/sqlalchemy-hana/) | 5.0.0 | Apache-2.0 | No, installed on first SAP HANA use |
 | [Chart.js](https://www.chartjs.org/) | 4.4.1 | MIT | No, loaded by generated dashboards from cdnjs |
+| [SheetJS Community Edition](https://docs.sheetjs.com/docs/getting-started/installation/standalone/) | 0.20.3 | Apache-2.0 | Yes, embedded in linked dashboards with Excel or CSV enabled |
 | [Python](https://www.python.org/) | 3.11 to 3.14 | PSF License | No |
 
 Each bundle includes `THIRD-PARTY-NOTICES.txt` with the versions and licenses of the packages it contains.
+
+Report & Dashboard Studio vendors the [official SheetJS CE mini browser build](https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.mini.min.js) with SHA-256 `0cb353f830d7288385492c83d277b058ddeac664ca51cf1393aa1fd3e2b70939` and its [Apache 2.0 license](plugins/server/server/browser/LICENSE-sheetjs.txt).
 
 SAP's `hdbcli` driver is downloaded on first use of an SAP HANA connection; SAP's license terms apply.
 

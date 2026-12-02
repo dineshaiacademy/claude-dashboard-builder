@@ -9,6 +9,7 @@ import asyncio
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -140,6 +141,184 @@ class Dashboards(unittest.TestCase):
         self.assertNotIn("{{", page)
 
 
+class LinkedProjects(unittest.TestCase):
+    def setUp(self):
+        self.home = TMP / self._testMethodName
+        env = patch.dict(os.environ, {"RDS_HOME": str(self.home)})
+        env.start()
+        self.addCleanup(env.stop)
+        server._home()
+        (self.home / "templates" / "retail.html").write_bytes((EXAMPLES / "linked-template.html").read_bytes())
+        self.spec = {
+            "title": "Retail project", "project": {"template": "retail.html", "delivery": "local"},
+            "outputs": ["xlsx", "csv"],
+            "sections": [{"type": "table", "key": "regional-sales", "title": "Sales by region",
+                          "columns": ["region", "revenue"], "sql": "SELECT 'South' AS region, 1250 AS revenue"}],
+        }
+
+    def test_project_build_and_scheduled_refresh(self):
+        from openpyxl import load_workbook
+
+        with sqlite3.connect(DB) as db:
+            db.execute("CREATE TABLE pipeline_sales (region TEXT, revenue INTEGER)")
+            db.execute("INSERT INTO pipeline_sales VALUES ('South', 1250)")
+        self.spec["sections"][0]["sql"] = "SELECT region, revenue FROM pipeline_sales"
+        destination = self.home / "synced root"
+        self.spec["project"]["delivery"] = "folder"
+        self.spec["publish_to"] = str(destination)
+        result = server.build_dashboard(self.spec, publish=True)
+        self.assertEqual(result["relative_files"], ["data/regional-sales.csv", "data/report.xlsx",
+                                                   "data/dashboard.json", "index.html"])
+        index = destination / "index.html"
+        browser_data = destination / "data" / "dashboard.json"
+        page = index.read_text(encoding="utf-8")
+        self.assertIn("./data/dashboard.json", page)
+        self.assertIn("window.renderDashboard", page)
+        self.assertNotIn("{{DATA_LOADER}}", page)
+        self.assertNotIn("FROM pipeline_sales", page)
+        initial = json.loads(browser_data.read_text(encoding="utf-8"))
+        self.assertEqual(initial["datasets"]["regional-sales"]["rows"], [["South", 1250]])
+        with sqlite3.connect(DB) as db:
+            db.execute("UPDATE pipeline_sales SET revenue = 1400")
+        child_env = dict(os.environ)
+        child_env.pop("RDS_HOME")
+        run = subprocess.run([sys.executable, str(PLUGIN / "server" / "rds_mcp_server.py"),
+                              "--refresh", result["name"], "--home", str(self.home)],
+                             env=child_env, capture_output=True, encoding="utf-8", timeout=30)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        refreshed = json.loads(browser_data.read_text(encoding="utf-8"))
+        self.assertNotEqual(refreshed["generated_at"], initial["generated_at"])
+        self.assertEqual(refreshed["datasets"]["regional-sales"]["rows"], [["South", 1400]])
+        self.assertEqual(index.read_text(encoding="utf-8"), page)
+        self.assertIn("South,1400", (destination / "data" / "regional-sales.csv").read_text(encoding="utf-8-sig"))
+        with (destination / "data" / "report.xlsx").open("rb") as book:
+            wb = load_workbook(book, read_only=True)
+            self.assertEqual(list(wb.active.values), [("region", "revenue"), ("South", 1400)])
+            wb.close()
+        self.assertIn("retail-project: 4 file(s), 0 error(s)", "\n".join(server.show_refresh_log()["log"]))
+
+    def test_bad_data_keeps_previous_files(self):
+        result = server.build_dashboard(self.spec, save=False)
+        before = {p: Path(p).read_bytes() for p in result["files"]}
+        for sql, reason in (("SELECT * FROM missing", "could not be loaded|no such table"),
+                            ("SELECT 'South' AS wrong, 1250 AS revenue", "different columns")):
+            with self.subTest(sql=sql):
+                self.spec["sections"][0]["sql"] = sql
+                with self.assertRaisesRegex(ToolError, reason):
+                    server.build_dashboard(self.spec, save=False)
+                self.assertEqual({p: Path(p).read_bytes() for p in before}, before)
+        self.spec["sections"][0]["sql"] = "SELECT 'South' AS region, 1 AS revenue UNION ALL SELECT 'North', 2"
+        with patch.object(server, "REPORT_MAX_ROWS", 1), self.assertRaisesRegex(ToolError, "row limit"):
+            server.build_dashboard(self.spec, save=False)
+        self.assertEqual({p: Path(p).read_bytes() for p in before}, before)
+
+    def test_linked_source_config_and_legacy_json_default(self):
+        self.spec["project"]["data_source"] = "xlsx"
+        self.spec["sections"][0]["column_types"] = {"revenue": "number"}
+        result = server.build_dashboard(self.spec, save=False)
+        page = (Path(result["project_folder"]) / "index.html").read_text(encoding="utf-8")
+        self.assertIn('"primary": "xlsx", "formats": ["json", "xlsx", "csv"]', page)
+        self.assertIn('"types": {"revenue": "number"}, "sheet": "Sales by region"', page)
+        self.assertIn('SheetJS Community Edition 0.20.3', page)
+        self.assertIn('data/report.xlsx', page)
+        self.spec["outputs"] = ["json"]
+        with self.assertRaisesRegex(ToolError, "Include xlsx or csv"):
+            server.build_dashboard(self.spec, save=False)
+        self.spec["project"].pop("data_source")
+        result = server.build_dashboard(self.spec, save=False)
+        page = (Path(result["project_folder"]) / "index.html").read_text(encoding="utf-8")
+        self.assertIn('"primary": "json", "formats": ["json"]', page)
+        self.assertNotIn('SheetJS Community Edition', page)
+
+    def test_connector_extract_remains_local_and_preserves_literal_text(self):
+        from openpyxl import load_workbook
+
+        self.spec["project"] = {"delivery": "connector"}
+        self.spec["outputs"].append("json")
+        self.spec["sections"][0]["sql"] = "SELECT '=1+2' AS region, -3 AS revenue"
+        with patch.dict(os.environ, {"RDS_PUBLISH_TO": str(self.home / "unexpected")}), patch.object(server, "_publish") as send:
+            result = server.build_dashboard(self.spec, publish=True)
+            server.refresh_report(result["name"])
+            send.assert_not_called()
+        self.assertNotIn("index.html", result["relative_files"])
+        data = Path(result["project_folder"]) / "data"
+        self.assertIn("'=1+2,-3", (data / "regional-sales.csv").read_text(encoding="utf-8-sig"))
+        self.assertEqual(json.loads((data / "dashboard.json").read_bytes())["datasets"]["regional-sales"]["rows"],
+                         [["=1+2", -3]])
+        with (data / "report.xlsx").open("rb") as book:
+            wb = load_workbook(book, read_only=True)
+            self.assertEqual(wb.active["A2"].data_type, "s")
+            self.assertEqual(wb.active["A2"].value, "=1+2")
+            wb.close()
+
+    def test_graph_delivers_nested_paths_in_package_order(self):
+        self.spec["project"]["delivery"] = "graph"
+        self.spec["publish_to"] = "https://contoso.sharepoint.com/sites/Finance/Shared%20Documents/Retail"
+        with patch.object(server, "_graph_token", return_value="test-token"), \
+                patch.object(server, "_drive_base", return_value="https://graph.microsoft.com/v1.0/drives/test"), \
+                patch.object(server, "_http", return_value={"webUrl": "https://contoso.sharepoint.com/receipt"}) as send:
+            result = server.build_dashboard(self.spec, save=False, publish=True)
+        self.assertEqual([call.args[1].split("/root:/Retail/")[1] for call in send.call_args_list],
+                         [f"{p}:/content" for p in result["relative_files"]])
+
+
+class ExcelDashboards(unittest.TestCase):
+    def setUp(self):
+        guide = (PLUGIN / "docs" / "excel-dashboard.md").read_text(encoding="utf-8")
+        self.spec = json.loads(guide.split("```json\n", 1)[1].split("```", 1)[0])
+        self.home = TMP / self._testMethodName
+        env = patch.dict(os.environ, {"RDS_HOME": str(self.home)})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_native_workbook_refreshes_and_delivers_to_named_folder(self):
+        from openpyxl import load_workbook
+
+        with sqlite3.connect(DB) as db:
+            db.execute("CREATE TABLE excel_sales (region TEXT, revenue INTEGER)")
+            db.executemany("INSERT INTO excel_sales VALUES (?, ?)", [("South", 1500), ("North", 1100)])
+        self.spec["sections"][0]["sql"] = "SELECT SUM(revenue) AS revenue, COUNT(*) AS orders FROM excel_sales"
+        self.spec["sections"][1]["sql"] = "SELECT region, revenue FROM excel_sales ORDER BY region"
+        destination = self.home / "Synced Sales Reports"
+        self.spec["project"]["delivery"] = "folder"
+        self.spec["publish_to"] = str(destination)
+        result = server.build_dashboard(self.spec, publish=True)
+        self.assertEqual(result["relative_files"], ["retail-sales.xlsx"])
+        path = destination / "retail-sales.xlsx"
+        self.assertEqual(result["publish"][0]["copied_to"], str(path))
+        for expected in (2600, 3100):
+            with path.open("rb") as file:
+                book = load_workbook(file)
+                self.assertEqual(book.sheetnames, ["Dashboard", "Sales totals", "Regional data"])
+                self.assertEqual(book.active.title, "Dashboard")
+                self.assertTrue(book.calculation.fullCalcOnLoad)
+                self.assertEqual(book.active["B9"].value, '=IF(ISNUMBER(\'Sales totals\'!$A$2),\'Sales totals\'!$A$2,"")')
+                self.assertEqual(book.active["B9"].number_format, '"INR "#,##0.00')
+                self.assertEqual(book["Sales totals"]["A2"].value, expected)
+                self.assertEqual(book["Regional data"].auto_filter.ref, "A1:B3")
+                series = book.active._charts[0].series[0]
+                self.assertEqual(series.cat.strRef.f, "'Regional data'!$A$2:$A$3")
+                self.assertEqual(series.val.numRef.f, "'Regional data'!$B$2:$B$3")
+                self.assertEqual(sum(point.v for point in series.val.numRef.numCache.pt), expected)
+                book.close()
+            if expected == 2600:
+                with sqlite3.connect(DB) as db:
+                    db.execute("UPDATE excel_sales SET revenue = 2000 WHERE region = 'South'")
+                server.refresh_report(result["name"])
+
+    def test_invalid_excel_visual_preserves_saved_workbook(self):
+        result = server.build_dashboard(self.spec, save=False)
+        path = Path(result["files"][0])
+        original = path.read_bytes()
+        self.spec["sections"][0]["sql"] = "SELECT 'invalid' AS revenue, 27 AS orders"
+        preview = server.preview_dashboard_spec(self.spec)
+        self.assertFalse(preview["ok"])
+        self.assertIn("needs numeric values", preview["errors"][0])
+        with self.assertRaisesRegex(ToolError, "needs numeric values"):
+            server.build_dashboard(self.spec, save=False)
+        self.assertEqual(path.read_bytes(), original)
+
+
 class Publishing(unittest.TestCase):
     def test_destinations(self):
         sp = server._parse_destination("https://contoso.sharepoint.com/sites/Finance/Shared%20Documents/Reports/Daily")
@@ -165,8 +344,9 @@ class Publishing(unittest.TestCase):
 
     def test_schedule(self):
         s = server.get_refresh_schedule("07:30", "daily sales")
-        self.assertIn("/ST 07:30", s["windows"])
+        self.assertIn("-Daily -At '07:30'", s["windows"])
         self.assertIn("--refresh daily-sales", s["windows"])
+        self.assertIn("--home", s["run_now_to_test"])
         self.assertTrue(s["mac_linux_cron"].startswith("30 7 * * *"))
         with self.assertRaises(ToolError):
             server.get_refresh_schedule("25:00")
@@ -241,10 +421,29 @@ class Packaging(unittest.TestCase):
 
     def test_skills_have_front_matter(self):
         skills = sorted((PLUGIN / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(skills), 4)
+        self.assertEqual({s.parent.name for s in skills}, {
+            "naya", "build-dashboard", "build-report", "connect-database", "publish-and-schedule",
+            "extract-data", "link-template", "refresh-data", "automate-report",
+            "excel-dashboard", "prompt-library",
+        })
         for s in skills:
             text = s.read_text(encoding="utf-8")
             self.assertTrue(text.startswith(f"---\nname: {s.parent.name}\ndescription: "), s)
+
+    def test_naya_lists_each_workflow(self):
+        skills = PLUGIN / "skills"
+        menu = (skills / "naya" / "SKILL.md").read_text(encoding="utf-8")
+        workflows = {s.parent.name for s in skills.glob("*/SKILL.md")} - {"naya"}
+        menu_lines = (line for line in menu.splitlines() if line.startswith("| "))
+        commands = {line.split("`/dashboard-builder:")[1].split("`")[0]
+                    for line in menu_lines if "`/dashboard-builder:" in line}
+        self.assertEqual(commands, workflows)
+
+    def test_prompt_library_covers_every_skill(self):
+        skills = PLUGIN / "skills"
+        library = (skills / "prompt-library" / "examples.md").read_text(encoding="utf-8")
+        commands = re.findall(r"^\| `/dashboard-builder:([a-z-]+)` \|", library, flags=re.MULTILINE)
+        self.assertCountEqual(commands, [s.parent.name for s in skills.glob("*/SKILL.md")])
 
     def test_plugin_mcp_config(self):
         cfg = json.loads((PLUGIN / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["server"]
@@ -256,6 +455,7 @@ class Packaging(unittest.TestCase):
         mf = build_mcpb.manifest("win32", "python", tools)
         plugin = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(mf["name"], plugin["name"])
+        self.assertEqual(mf["display_name"], "Naya · Report & Dashboard Studio")
         self.assertTrue(mf["user_config"]["password"]["sensitive"])
         self.assertTrue(mf["user_config"]["m365_client_secret"]["sensitive"])
         for key in ("password", "m365_client_secret"):

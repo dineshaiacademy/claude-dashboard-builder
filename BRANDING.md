@@ -7,7 +7,7 @@
 - The **Report & Dashboard Studio** Claude plugin and `.mcpb` extension are under the **[MIT License](plugins/server/LICENSE)**.
   Anyone may use, copy, modify, distribute and sell it, for personal **and** commercial purposes, for free.
   The only condition is to keep the copyright and license notice.
-- The **brand** is not part of that grant. The name **Dinesh AI Academy**, the **"DA" logo** (`extension/icon.png`), the founder's photo,
+- The **brand** is not part of that grant. The name **Dinesh AI Academy**, the **"DA" logo** (`plugins/server/.claude-plugin/icon.png`), the founder's photo,
   the wordmark and the tagline are trademarks of Dinesh AI Academy.
 - **Database drivers** downloaded on first use keep their own licenses. SAP's `hdbcli` driver is SAP's software
   under the *SAP Developer License Agreement*, not MIT: read SAP's terms before using it in production.
@@ -29,7 +29,7 @@ If you publish a modified version, **change the extension's `name`, `display_nam
 
 ## Logo
 
-`extension/icon.png` is the official logo: the **"DA" monogram with the "Dinesh" script wordmark** in a glowing electric-blue
+`plugins/server/.claude-plugin/icon.png` is the official logo: the **"DA" monogram with the "Dinesh" script wordmark** in a glowing electric-blue
 ring on a near-black disc (512 × 512 PNG, transparent corners). It is the extension's icon in Claude Desktop. The same mark
 as a simplified favicon is a dark rounded square with a navy disc, a blue ring and a white **D** with a blue **A**.
 

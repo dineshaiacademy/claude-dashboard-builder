@@ -17,6 +17,7 @@ Every SQL statement this server sends is a single SELECT / WITH. There is no too
 Claude Desktop (extension) or Claude Code / Cowork (plugin) start this over stdio. A scheduler (Windows Task Scheduler,
 cron, launchd) runs the same file with --refresh-all for the unattended daily refresh.
 """
+import argparse
 import csv
 import datetime as dt
 import decimal
@@ -24,14 +25,18 @@ import html
 import importlib
 import importlib.util
 import json
+import math
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer  # mcp 2.x (was FastMCP in 1.x)
@@ -366,6 +371,11 @@ mcp = MCPServer(
     description="Read-only reports and HTML dashboards from SAP HANA, PostgreSQL, SQL Server, MySQL, Oracle and more, "
                 "published to OneDrive / SharePoint with daily refresh.",
     instructions=(
+        "Naya is the Report & Dashboard Studio assistant from Dinesh AI Academy. Treat reporting requests addressed "
+        "to Naya as requests to use this server. If asked what Naya can do, explain database connections, HTML "
+        "dashboards, Excel dashboards, report exports, publishing, and scheduled refresh without calling tools. "
+        "For native Excel charts and KPIs, use project.excel_dashboard in build_dashboard. For an HTML template "
+        "linked to refreshable external data, or a repeatable export, use the project option in build_dashboard. "
         "Build reports and HTML dashboards from the user's databases. Workflow: list_connections → list_tables / "
         "search_columns → describe_table (check real column names) → run_query to test each SQL → "
         "preview_dashboard_spec → build_dashboard (or export_query for a plain Excel/CSV report) → save_report so it "
@@ -558,6 +568,14 @@ def _write_csv(path: Path, columns: list, rows: list) -> None:
         w.writerows(rows)
 
 
+def _spreadsheet_text(value):
+    """Keep untrusted CSV text from being evaluated as a formula in spreadsheets."""
+    if isinstance(value, str) and (value.startswith(("\t", "\r", "\n"))
+                                  or value.lstrip().startswith(("=", "+", "-", "@"))):
+        return "'" + value
+    return value
+
+
 def _sheet_name(title: str, used: set) -> str:
     base = re.sub(r"[\[\]:*?/\\]", " ", title or "Sheet").strip()[:28] or "Sheet"
     name, i = base, 2
@@ -567,13 +585,14 @@ def _sheet_name(title: str, used: set) -> str:
     return name
 
 
-def _write_xlsx(path: Path, sheets: list[tuple[str, list, list]], title: str = "") -> None:
+def _write_xlsx(path: Path, sheets: list[tuple[str, list, list]], title: str = "", *, spec: dict | None = None) -> None:
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill
     from openpyxl.utils import get_column_letter
     wb = Workbook()
     wb.remove(wb.active)
-    used: set = set()
+    dashboard = spec is not None and "excel_dashboard" in spec["project"]
+    used = {"dashboard"} if dashboard else set()
     head = PatternFill("solid", fgColor="10233F")
     for sheet_title, columns, rows in sheets:
         ws = wb.create_sheet(_sheet_name(sheet_title, used))
@@ -581,14 +600,106 @@ def _write_xlsx(path: Path, sheets: list[tuple[str, list, list]], title: str = "
         for cell in ws[1]:
             cell.font, cell.fill = Font(bold=True, color="FFFFFF"), head
         for r in rows:
-            ws.append([v if not isinstance(v, str) or len(v) < 32000 else v[:32000] for v in r])
+            ws.append([v[:32000] if isinstance(v, str) else v for v in r])
+        for row in ws.iter_rows():
+            for cell in row:
+                if cell.data_type == "f":
+                    cell.data_type = "s"
         ws.freeze_panes = "A2"
+        if dashboard:
+            ws.sheet_view.showGridLines = False
+            ws.auto_filter.ref = ws.dimensions
         for i, col in enumerate(columns, 1):
             width = max([len(str(col))] + [len(str(r[i - 1])) for r in rows[:200] if i - 1 < len(r)])
             ws.column_dimensions[get_column_letter(i)].width = min(max(10, width + 2), 60)
     wb.properties.title = title
     wb.properties.creator = _PRODUCT
+    if dashboard:
+        _add_excel_dashboard(wb, spec)
     wb.save(path)
+
+
+def _add_excel_dashboard(wb, spec: dict) -> None:
+    from openpyxl.chart import BarChart, LineChart, Reference
+    from openpyxl.chart.data_source import AxDataSource, NumData, NumVal, StrData, StrRef, StrVal
+    from openpyxl.styles import Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter, quote_sheetname
+
+    plan = spec["project"]["excel_dashboard"]
+    sources = dict(zip((section["key"] for section in spec["sections"]), wb.worksheets, strict=True))
+    sheet = wb.create_sheet("Dashboard", 0)
+    wb.active = sheet
+    sheet.sheet_view.showGridLines = False
+    sheet.column_dimensions["A"].width = 2.83
+    for col in range(2, 20):
+        sheet.column_dimensions[get_column_letter(col)].width = 19 if col in (2, 6, 10, 14) else 9
+        sheet.cell(2, col).border = Border(bottom=Side(style="thin", color="B7C7DC"))
+    sheet["B2"] = spec["title"]
+    sheet["B2"].data_type = "s"
+    sheet["B2"].font = Font(name="Aptos", size=14, bold=True, color="10233F")
+    sheet["B3"] = "Dashboard"
+    sheet["B5"] = f"Data refreshed {dt.datetime.now(dt.timezone.utc):%d %b %Y, %H:%M UTC}"
+    if spec.get("subtitle"):
+        sheet["B6"] = spec["subtitle"]
+        sheet["B6"].data_type = "s"
+    for address in ("B3", "B5", "B6"):
+        sheet[address].font = Font(name="Aptos", size=10, color="435672")
+
+    formats = {"integer": "#,##0", "number": "#,##0.00", "percent": "0.0%"}
+    kpis = plan.get("kpis", [])
+    for i, item in enumerate(kpis):
+        source = sources[item["dataset"]]
+        column = next(cell.column_letter for cell in source[1] if cell.value == item["column"])
+        ref = f"{quote_sheetname(source.title)}!${column}$2"
+        row, col = 8 + 3 * (i // 4), 2 + 4 * (i % 4)
+        label = sheet.cell(row, col, item["title"])
+        label.data_type = "s"
+        label.font = Font(name="Aptos", size=10, color="435672")
+        cell = sheet.cell(row + 1, col, f'=IF(ISNUMBER({ref}),{ref},"")')
+        cell.font = Font(name="Aptos", size=10, bold=True, color="10233F")
+        cell.fill = PatternFill("solid", fgColor="EAF1F8")
+        fmt = item.get("format", "number")
+        cell.number_format = f'"{item["currency"]} "#,##0.00' if fmt == "currency" else formats[fmt]
+
+    first_row = 8 + 3 * ((len(kpis) + 3) // 4)
+    colors = ("233B50", "336B87", "A45C2D", "536C54")
+    for i, item in enumerate(plan.get("charts", [])):
+        source = sources[item["dataset"]]
+        row = first_row + (i // 2) * 19
+        col = 2 + (i % 2) * 9
+        if source.max_row < 2:
+            notice = sheet.cell(row, col, f"{item['title']}: No data for this period")
+            notice.data_type = "s"
+            continue
+        fields = {cell.value: cell.column for cell in source[1]}
+        chart = LineChart() if item["type"] == "line" else BarChart()
+        if isinstance(chart, BarChart):
+            chart.type = "bar" if item["type"] == "bar" else "col"
+        chart.title, chart.width, chart.height = item["title"], 16, 8
+        chart.x_axis.majorGridlines = None
+        chart.y_axis.majorGridlines = None
+        if len(item["values"]) == 1:
+            chart.legend = None
+        category = fields[item["category"]]
+        labels = [StrVal(idx=j, v=str(value) if value is not None else "") for j, (value,) in enumerate(
+            source.iter_rows(min_row=2, min_col=category, max_col=category, values_only=True))]
+        categories = Reference(source, min_col=category, min_row=2, max_row=source.max_row)
+        for j, name in enumerate(item["values"]):
+            values = Reference(source, min_col=fields[name], min_row=1, max_row=source.max_row)
+            chart.add_data(values, titles_from_data=True)
+            series = chart.series[-1]
+            series.cat = AxDataSource(strRef=StrRef(f=str(categories), strCache=StrData(ptCount=len(labels), pt=labels)))
+            points = source.iter_rows(min_row=2, min_col=fields[name], max_col=fields[name], values_only=True)
+            series.val.numRef.numCache = NumData(ptCount=len(labels), pt=[
+                NumVal(idx=k, v=value) for k, (value,) in enumerate(points) if value is not None
+            ])
+            series.graphicalProperties.line.solidFill = colors[j]
+            if isinstance(chart, BarChart):
+                series.graphicalProperties.solidFill = colors[j]
+        sheet.add_chart(chart, f"{get_column_letter(col)}{row}")
+    sheet.sheet_properties.pageSetUpPr.fitToPage = True
+    sheet.page_setup.orientation = "landscape"
+    sheet.page_setup.fitToWidth, sheet.page_setup.fitToHeight = 1, 0
 
 
 @mcp.tool()
@@ -672,6 +783,7 @@ def list_templates() -> dict:
         "custom_templates": {k: str(v) for k, v in _custom_templates().items()},
         "custom_template_placeholders": ["{{TITLE}}", "{{SUBTITLE}}", "{{GENERATED_AT}}", "{{STYLE}}", "{{CONTENT}}",
                                          "{{SCRIPTS}}", "{{SOURCE}}"],
+        "linked_project_template": "Define window.renderDashboard(payload), then add {{DATA_LOADER}}. See build_dashboard.",
     }
 
 
@@ -876,6 +988,8 @@ def _validate_spec(spec) -> dict:
     if not spec["sections"]:
         raise ToolError("The spec has no sections.")
     for n, s in enumerate(spec["sections"], 1):
+        if not isinstance(s, dict):
+            raise ToolError(f"Section {n} must be an object.")
         kind = s.get("type")
         if kind not in ("kpi", "chart", "table", "text"):
             raise ToolError(f"Section {n}: type must be kpi, chart, table or text (got {kind!r}).")
@@ -889,6 +1003,8 @@ def _validate_spec(spec) -> dict:
             raise ToolError(f"Section {n}: chart must be one of {', '.join(CHART_TYPES)}.")
     if spec.get("theme") and spec["theme"] not in THEMES:
         raise ToolError(f"Unknown theme '{spec['theme']}'. Themes: {', '.join(THEMES)}.")
+    if "project" in spec:
+        _validate_project(spec)
     return spec
 
 
@@ -912,10 +1028,239 @@ def _execute(spec: dict) -> tuple[list[dict], list[str]]:
     return sections, errors
 
 
+def _project_formats(spec: dict) -> list[str]:
+    outputs = set(spec.get("outputs", ["json"]))
+    if spec["project"].get("template"):
+        outputs.add("json")
+    return [fmt for fmt in ("json", "xlsx", "csv") if fmt in outputs]
+
+
+def _validate_project(spec: dict) -> None:
+    project = spec["project"]
+    if not isinstance(project, dict) or set(project) - {"template", "delivery", "data_source", "excel_dashboard"}:
+        raise ToolError("project must be an object with optional template, delivery, data_source and excel_dashboard fields.")
+    if re.fullmatch(r"(?:con|prn|aux|nul|com[0-9]|lpt[0-9])", _slug(spec.get("name") or spec["title"])):
+        raise ToolError("Choose a different project name. This one is reserved on Windows.")
+    delivery = project.get("delivery", "local")
+    if delivery not in ("local", "connector", "folder", "graph"):
+        raise ToolError("project.delivery must be local, connector, folder or graph.")
+    dest = spec.get("publish_to", "")
+    if delivery in ("folder", "graph"):
+        if not isinstance(dest, str) or not dest.strip():
+            raise ToolError("Project delivery to a folder or Graph needs an explicit publish_to destination.")
+        target = _parse_destination(dest)
+        if (target["kind"] == "folder") != (delivery == "folder"):
+            raise ToolError("Choose folder for a local path or graph for a Microsoft 365 destination.")
+        if delivery == "folder" and not Path(target["path"]).is_absolute():
+            raise ToolError("Use an absolute path for a project delivery folder.")
+    elif dest:
+        raise ToolError("Local and connector projects cannot set publish_to. Use the connector in Claude for delivery.")
+    template = project.get("template", "")
+    if not isinstance(template, str) or (template and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*\.html", template)):
+        raise ToolError("project.template must be the name of an HTML file in the working folder's templates directory.")
+    outputs = spec.get("outputs", ["json"])
+    if not isinstance(outputs, list) or not outputs or any(o not in ("xlsx", "csv", "json") for o in outputs):
+        raise ToolError("Project outputs must be a non-empty list of xlsx, csv or json. A template adds index.html.")
+    if "data_source" in project and (not template or project["data_source"] not in _project_formats(spec)):
+        raise ToolError("project.data_source needs a template and must be json, xlsx or csv. Include xlsx or csv in outputs to use it.")
+    if any(s["type"] != "table" for s in spec["sections"]):
+        raise ToolError("Use one table section per project dataset and bind the data to visuals in the template.")
+    keys = [s.get("key") for s in spec["sections"]]
+    if any(not isinstance(k, str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", k)
+           or re.fullmatch(r"(?:con|prn|aux|nul|com[0-9]|lpt[0-9])", k) for k in keys):
+        raise ToolError("Give each project dataset a key starting with a lowercase letter, using letters, digits or hyphens.")
+    if len(set(keys)) != len(keys):
+        raise ToolError("Project dataset keys must be unique.")
+    for section in spec["sections"]:
+        if "columns" in section:
+            columns = section["columns"]
+            if (not isinstance(columns, list) or not columns or any(not isinstance(c, str) or not c for c in columns)
+                    or len(columns) != len(set(columns))):
+                raise ToolError(f"Dataset '{section['key']}' columns must be a list of unique column names.")
+        types = section.get("column_types", {})
+        if not isinstance(types, dict) or any(col not in section.get("columns", []) or kind not in ("number", "boolean")
+                                             for col, kind in types.items()):
+            raise ToolError(f"Dataset '{section['key']}' column_types must map declared columns to number or boolean.")
+    if spec.get("template") or spec.get("archive"):
+        raise ToolError("Project reports use project.template and stable output paths. Remove template or archive from the spec.")
+    if "excel_dashboard" in project:
+        _validate_excel_dashboard(project["excel_dashboard"], set(keys), outputs)
+
+
+def _validate_excel_dashboard(plan, datasets: set[str], outputs: list[str]) -> None:
+    if "xlsx" not in outputs:
+        raise ToolError("Add xlsx to outputs to build an Excel dashboard.")
+    if not isinstance(plan, dict) or set(plan) - {"kpis", "charts"}:
+        raise ToolError("excel_dashboard must be an object with kpis and/or charts lists.")
+    kpis, charts = plan.get("kpis", []), plan.get("charts", [])
+    if not isinstance(kpis, list) or not isinstance(charts, list) or not (kpis or charts) or len(kpis) > 8 or len(charts) > 6:
+        raise ToolError("An Excel dashboard needs at least one visual and supports up to eight KPIs and six charts.")
+    for item in kpis + charts:
+        if (not isinstance(item, dict) or not isinstance(item.get("title"), str) or not item["title"].strip()
+                or not isinstance(item.get("dataset"), str) or item["dataset"] not in datasets):
+            raise ToolError("Each Excel visual needs a title and an existing dataset key.")
+    for kpi in kpis:
+        fmt = kpi.get("format", "number")
+        if (not isinstance(kpi.get("column"), str) or not kpi["column"].strip()
+                or fmt not in ("number", "integer", "percent", "currency")):
+            raise ToolError("Each Excel KPI needs a column and a number, integer, percent or currency format.")
+        code = kpi.get("currency", "")
+        if fmt == "currency" and (not isinstance(code, str) or not re.fullmatch(r"[A-Z]{3}", code)):
+            raise ToolError("Currency KPIs need a three-letter currency code, such as INR, USD or EUR.")
+    for chart in charts:
+        values = chart.get("values")
+        if (chart.get("type") not in ("line", "column", "bar")
+                or not isinstance(chart.get("category"), str) or not chart["category"].strip()
+                or not isinstance(values, list) or not 1 <= len(values) <= 4
+                or any(not isinstance(v, str) or not v.strip() for v in values) or len(set(values)) != len(values)):
+            raise ToolError("Each Excel chart needs a line, column or bar type, a category column and one to four value columns.")
+
+
+def _excel_data_errors(plan: dict, sections: list[dict]) -> list[str]:
+    datasets = {section["key"]: section["data"] for section in sections if "data" in section}
+    errors = []
+    for items, is_chart in ((plan.get("kpis", []), False), (plan.get("charts", []), True)):
+        for item in items:
+            data = datasets.get(item["dataset"])
+            if data is None:
+                continue  # The SQL error is already reported.
+            label = item["title"]
+            measures = item["values"] if is_chart else [item["column"]]
+            columns = measures + ([item["category"]] if is_chart else [])
+            missing = [column for column in columns if column not in data["columns"]]
+            if missing:
+                errors.append(f"Excel visual '{label}' needs missing columns: {', '.join(missing)}.")
+                continue
+            limit = 120 if is_chart else 1
+            if data["row_count"] > limit:
+                errors.append(f"Excel visual '{label}' needs at most {limit} rows. Aggregate its dataset in SQL.")
+                continue
+            positions = [data["columns"].index(column) for column in measures]
+            values = (row[pos] for row in data["rows"] for pos in positions if row[pos] is not None)
+            if any(type(value) not in (int, float) or not math.isfinite(value) for value in values):
+                errors.append(f"Excel visual '{label}' needs numeric values in {', '.join(measures)}.")
+    return errors
+
+
+def _project_template(spec: dict) -> str:
+    name = spec["project"]["template"]
+    templates = (_home() / "templates").resolve()
+    path = (templates / name).resolve()
+    if path.parent != templates or not path.is_file():
+        raise ToolError(f"Project template '{name}' is missing from {templates}.")
+    try:
+        page = path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeError) as e:
+        raise ToolError(f"Project template '{name}' must be readable UTF-8 HTML.") from e
+    if page.count("{{DATA_LOADER}}") != 1:
+        raise ToolError("The project template needs one {{DATA_LOADER}} placeholder after window.renderDashboard.")
+    formats = _project_formats(spec)
+    used = {"dashboard"} if "excel_dashboard" in spec["project"] else set()
+    config = {"primary": spec["project"].get("data_source", "json"), "formats": formats, "datasets": [
+        {"key": s["key"], "columns": s.get("columns"), "types": s.get("column_types", {}),
+         "sheet": _sheet_name(s.get("title") or s["key"], used)} for s in spec["sections"]
+    ]}
+    browser = HERE / "browser"
+    config_json = json.dumps(config).replace("<", "\\u003c")
+    try:
+        loader = (browser / "dashboard-data.js").read_text(encoding="utf-8").replace(
+            "/* __RDS_DATA_CONFIG__ */ null", config_json, 1)
+        vendor = ""
+        if "xlsx" in formats or "csv" in formats:
+            license_text = (browser / "LICENSE-sheetjs.txt").read_text(encoding="utf-8")
+            sheetjs = (browser / "xlsx.mini.min.js").read_text(encoding="utf-8")
+            vendor = f"<!-- SheetJS Community Edition 0.20.3\n{license_text}\n-->\n<script>{sheetjs}</script>\n"
+    except (OSError, UnicodeError) as e:
+        raise ToolError("Dashboard browser assets are missing or unreadable. Reinstall the plugin or extension.") from e
+    return page.replace("{{DATA_LOADER}}", f"{vendor}<script>{loader}</script>")
+
+
+@contextmanager
+def _project_lock(name: str):
+    """Hold one lock for the full build and delivery, including across scheduler processes."""
+    with (_home() / "logs" / f"{name}.lock").open("a+b") as lock:
+        lock.seek(0)
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as e:
+            raise ToolError(f"Project '{name}' could not be locked. Check for an active refresh and retry.") from e
+        yield  # Closing the file releases the lock, including after an error or process exit.
+
+
+def _project_data_errors(sections: list[dict]) -> list[str]:
+    errors = []
+    for section in sections:
+        if "data" not in section:
+            continue  # _execute already reported the query failure.
+        key, data = section["key"], section["data"]
+        if data["truncated"]:
+            errors.append(f"Dataset '{key}' exceeds the {REPORT_MAX_ROWS:,}-row limit.")
+        if "columns" in section and section["columns"] != data["columns"]:
+            errors.append(f"Dataset '{key}' returned different columns from the saved template mapping.")
+    return errors
+
+
+def _build_project(spec: dict, name: str, out: Path) -> dict:
+    template = spec["project"].get("template")
+    page = _project_template(spec) if template else None
+    sections, errors = _execute(spec)
+    errors.extend(_project_data_errors(sections))
+    dashboard = spec["project"].get("excel_dashboard")
+    if dashboard is not None:
+        errors.extend(_excel_data_errors(dashboard, sections))
+    if errors:
+        raise ToolError("Project kept the previous files. " + " ".join(errors))
+
+    datasets = {s["key"]: s["data"] for s in sections}
+    project = out / name
+    outputs = _project_formats(spec)
+    with tempfile.TemporaryDirectory(prefix=f".{name}-", dir=out) as staging:
+        stage = Path(staging)
+        (stage / "data").mkdir()
+        if "xlsx" in outputs:
+            workbook = stage / f"{name}.xlsx" if dashboard is not None and page is None else stage / "data" / "report.xlsx"
+            _write_xlsx(workbook, [
+                (s.get("title") or s["key"], s["data"]["columns"], s["data"]["rows"])
+                for s in sections
+            ], spec["title"], spec=spec)
+        if "csv" in outputs:
+            for key, data in datasets.items():
+                _write_csv(stage / "data" / f"{key}.csv", [_spreadsheet_text(c) for c in data["columns"]],
+                           ([_spreadsheet_text(v) for v in row] for row in data["rows"]))
+        files = sorted(stage.glob("*.xlsx")) + sorted((stage / "data").iterdir())
+        if "json" in outputs:
+            snapshot = stage / "data" / "dashboard.json"
+            try:
+                snapshot.write_text(json.dumps({"version": 1, "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+                                                "datasets": datasets}, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+            except ValueError as e:
+                raise ToolError("Project data contains a number JSON cannot represent. Check the query for NaN or infinity.") from e
+            files.append(snapshot)
+        if page is not None:
+            index = stage / "index.html"
+            index.write_text(page, encoding="utf-8")
+            files.append(index)
+        relative = [p.relative_to(stage) for p in files]
+        for p in relative:
+            target = project / p
+            target.parent.mkdir(parents=True, exist_ok=True)
+            (stage / p).replace(target)
+    return {"name": name, "project_folder": str(project), "delivery": spec["project"].get("delivery", "local"),
+            "files": [str(project / p) for p in relative], "relative_files": [p.as_posix() for p in relative],
+            "sections": len(sections), "errors": [], "row_counts": {k: d["row_count"] for k, d in datasets.items()}}
+
+
 def _build(spec: dict) -> dict:
     spec = _validate_spec(spec)
     name = _slug(spec.get("name") or spec["title"])
     out = _home() / "output"
+    if "project" in spec:
+        return _build_project(spec, name, out)
     sections, errors = _execute(spec)
     files = []
     outputs = [o.lower() for o in spec.get("outputs", ["html"])] or ["html"]
@@ -951,7 +1296,14 @@ def _build(spec: dict) -> dict:
 def preview_dashboard_spec(spec: dict) -> dict:
     """Check a dashboard/report spec and run every section's SQL, returning the first rows of each (no files written)."""
     spec = _validate_spec(spec)
+    template = spec.get("project", {}).get("template")
+    if template:
+        _project_template(spec)
     sections, errors = _execute(spec)
+    if "project" in spec:
+        errors.extend(_project_data_errors(sections))
+        if "excel_dashboard" in spec["project"]:
+            errors.extend(_excel_data_errors(spec["project"]["excel_dashboard"], sections))
     return {"ok": not errors, "errors": errors,
             "sections": [{"title": s.get("title"), "type": s["type"],
                           "columns": s.get("data", {}).get("columns"), "first_rows": s.get("data", {}).get("rows", [])[:5],
@@ -960,7 +1312,21 @@ def preview_dashboard_spec(spec: dict) -> dict:
 
 @mcp.tool()
 def build_dashboard(spec: dict, save: bool = True, publish: bool = False) -> dict:
-    """Build an HTML dashboard or report (plus optional xlsx/csv) from a spec; optionally save it and publish it.
+    """Build a dashboard, report, or refreshable file project from a spec; optionally save and publish it.
+
+    A project uses spec.project = {"template": "prepared.html", "delivery": "local|connector|folder|graph",
+    "data_source": "json|xlsx|csv"}. The data source defaults to JSON and may be changed in the browser.
+    The template is optional and lives in the working folder's templates directory. It defines
+    window.renderDashboard(payload) followed by {{DATA_LOADER}}. The project creates index.html when a template is set,
+    and opens data/dashboard.json, data/report.xlsx or a CSV per dataset. Include xlsx or csv in outputs to enable it.
+    Use a table section per dataset with a unique lowercase key, optional ordered columns, and optional column_types
+    mapping CSV columns to number or boolean (other CSV fields stay text). Folder and Graph need an explicit
+    publish_to project folder. Connector delivery uses the file list and is performed separately in Claude.
+
+    For a native Excel dashboard, set outputs to ["xlsx"] and project.excel_dashboard to a plan with kpis and/or charts.
+    A KPI is {"title":"Revenue", "dataset":"summary", "column":"revenue", "format":"currency", "currency":"INR"}.
+    Its dataset returns one aggregate row. A chart is {"title":"Sales by region", "type":"column", "dataset":"regions",
+    "category":"region", "values":["revenue"]}. Chart types: line, column, bar. Charts use up to 120 ordered rows.
 
     spec = {"title": "Daily Sales", "subtitle": "...", "theme": "executive|sales|finance|operations|hr|minimal|dark",
     "layout": "dashboard|report", "template": "<custom template name>", "connection": "default",
@@ -971,16 +1337,34 @@ def build_dashboard(spec: dict, save: bool = True, publish: bool = False) -> dic
     "sql": "...", "max_rows": 50}, {"type": "text", "title": "Notes", "text": "..."}]}
     """
     spec = _validate_spec(spec)
-    result = _build(spec)
-    if save:
-        result["saved_spec"] = _save_spec(spec)
-    if publish:
-        dest = spec.get("publish_to") or os.environ.get("RDS_PUBLISH_TO", "")
-        if not dest:
-            result["publish"] = "Not published: no publish_to in the spec and no default destination configured."
-        else:
-            result["publish"] = [_publish(Path(f), dest) for f in result["files"]]
-    return result
+    return _build_and_deliver(spec, save, publish, explain_missing=True)
+
+
+def _build_and_deliver(spec: dict, save: bool, publish: bool, explain_missing: bool = False) -> dict:
+    is_project = "project" in spec
+    name = _slug(spec.get("name") or spec["title"])
+    with _project_lock(name) if is_project else nullcontext():
+        try:
+            result = _build(spec)
+        except OSError as e:
+            if not is_project:
+                raise
+            raise ToolError(f"Could not write project '{name}': {e}") from e
+        if save:
+            result["saved_spec"] = _save_spec(spec)
+        if publish and is_project:
+            if result["delivery"] in ("folder", "graph"):
+                result["publish"] = [_publish(Path(f), spec["publish_to"], relative)
+                                     for f, relative in zip(result["files"], result["relative_files"])]
+            elif result["delivery"] == "connector":
+                result["delivery_note"] = "Files are ready for an interactive connector handoff."
+        elif publish:
+            dest = spec.get("publish_to") or os.environ.get("RDS_PUBLISH_TO", "")
+            if dest:
+                result["publish"] = [_publish(Path(f), dest) for f in result["files"]]
+            elif explain_missing:
+                result["publish"] = "Not published: no publish_to in the spec and no default destination configured."
+        return result
 
 
 # ---------------------------------------------------------------------------------------------- saved reports
@@ -994,7 +1378,10 @@ def _save_spec(spec: dict) -> str:
     spec.setdefault("created", dt.datetime.now().isoformat(timespec="seconds"))
     spec["updated"] = dt.datetime.now().isoformat(timespec="seconds")
     path = _spec_path(spec["name"])
-    path.write_text(json.dumps(spec, indent=2, ensure_ascii=False), encoding="utf-8")
+    with tempfile.TemporaryDirectory(prefix=".rds-", dir=path.parent) as staging:
+        pending = Path(staging) / path.name
+        pending.write_text(json.dumps(spec, indent=2, ensure_ascii=False), encoding="utf-8")
+        pending.replace(path)
     return str(path)
 
 
@@ -1015,9 +1402,12 @@ def list_reports() -> dict:
         except json.JSONDecodeError:
             out.append({"name": p.stem, "error": "invalid JSON"})
             continue
-        out.append({"name": p.stem, "title": s.get("title"), "theme": s.get("theme", "executive"),
-                    "sections": len(s.get("sections", [])), "outputs": s.get("outputs", ["html"]),
-                    "publish_to": s.get("publish_to", ""), "updated": s.get("updated")})
+        entry = {"name": p.stem, "title": s.get("title"), "theme": s.get("theme", "executive"),
+                 "sections": len(s.get("sections", [])), "outputs": s.get("outputs", ["html"]),
+                 "publish_to": s.get("publish_to", ""), "updated": s.get("updated")}
+        if "project" in s:
+            entry.update(project=s["project"], outputs=s.get("outputs", ["json"]))
+        out.append(entry)
     return {"reports": out, "folder": str(_home() / "reports")}
 
 
@@ -1036,11 +1426,8 @@ def _log(line: str) -> None:
 
 
 def _refresh(name: str, publish: bool = True) -> dict:
-    spec = get_report(name)
-    result = _build(spec)
-    if publish and (spec.get("publish_to") or os.environ.get("RDS_PUBLISH_TO")):
-        dest = spec.get("publish_to") or os.environ["RDS_PUBLISH_TO"]
-        result["publish"] = [_publish(Path(f), dest) for f in result["files"]]
+    spec = _validate_spec(get_report(name))
+    result = _build_and_deliver(spec, save=False, publish=publish)
     _log(f"{name}: {len(result['files'])} file(s), {len(result['errors'])} error(s)"
          + (f", published to {spec.get('publish_to') or os.environ.get('RDS_PUBLISH_TO')}" if result.get("publish")
             else ""))
@@ -1144,19 +1531,27 @@ def _drive_base(d: dict, token: str) -> str:
                     f"{', '.join(x.get('name', '') for x in drives)}.")
 
 
-def _publish(path: Path, dest: str) -> dict:
+def _publish(path: Path, dest: str, relative: str = "") -> dict:
     if not path.is_file():
         raise ToolError(f"File not found: {path}")
     d = _parse_destination(dest)
+    relative = relative or path.name
     if d["kind"] == "folder":
-        target = Path(d["path"])
-        target.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, target / path.name)
-        return {"file": path.name, "copied_to": str(target / path.name),
-                "note": "OneDrive / SharePoint sync uploads it from this folder."}
+        target = Path(d["path"]) / relative
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if target.resolve() != path.resolve():
+                with tempfile.TemporaryDirectory(prefix=".rds-", dir=target.parent) as staging:
+                    copy = Path(staging) / path.name
+                    shutil.copy2(path, copy)
+                    copy.replace(target)
+        except OSError as e:
+            raise ToolError(f"Could not deliver '{relative}' to {target.parent}: {e}") from e
+        return {"file": relative, "copied_to": str(target),
+                "note": "Cloud sync, if configured for this folder, runs separately."}
     token = _graph_token()
     base = _drive_base(d, token)
-    remote = "/".join(p for p in (d["folder"], path.name) if p)
+    remote = "/".join(p for p in (d["folder"], relative) if p)
     quoted = urllib.parse.quote(remote)
     auth = {"Authorization": f"Bearer {token}"}
     size = path.stat().st_size
@@ -1176,7 +1571,7 @@ def _publish(path: Path, dest: str) -> dict:
                 item = _http("PUT", session["uploadUrl"], part,
                              {"Content-Length": str(len(part)), "Content-Range": f"bytes {start}-{end}/{size}"})
                 start = end + 1
-    return {"file": path.name, "uploaded_to": dest, "web_url": item.get("webUrl", ""), "size": size}
+    return {"file": relative, "uploaded_to": dest, "web_url": item.get("webUrl", ""), "size": size}
 
 
 @mcp.tool()
@@ -1224,18 +1619,28 @@ def get_refresh_schedule(time: str = "07:00", report: str = "") -> dict:
     if not re.fullmatch(r"([01]?\d|2[0-3]):[0-5]\d", time or ""):
         raise ToolError("time must be HH:MM in 24-hour format, e.g. 07:00.")
     hh, mm = time.split(":")
-    entry = Path(sys.argv[0]).resolve() if Path(sys.argv[0]).name == "launch.py" else Path(__file__).resolve()
-    args = f"--refresh {_slug(report)}" if report else "--refresh-all"
-    py = sys.executable
+    launcher = HERE / "launch.py"
+    entry = launcher if launcher.is_file() else Path(__file__).resolve()
+    home = _home().resolve()
+    args = ["--refresh", _slug(report)] if report else ["--refresh-all"]
+    command = [sys.executable, str(entry), *args, "--home", str(home)]
+    cron = shlex.join(command)
+    powershell = "& " + " ".join("'" + arg.replace("'", "''") + "'" for arg in command)
+    win_args = subprocess.list2cmdline(command[1:])
+    win_args = win_args.replace("'", "''")
+    win_python = sys.executable.replace("'", "''")
     task = f"ReportDashboardStudio-{_slug(report) if report else 'all'}"
     return {
-        "windows": f'schtasks /Create /SC DAILY /ST {int(hh):02d}:{mm} /TN "{task}" /TR "\\"{py}\\" \\"{entry}\\" {args}" /F',
-        "mac_linux_cron": f'{int(mm)} {int(hh)} * * * "{py}" "{entry}" {args} >> "{_home() / "logs" / "cron.log"}" 2>&1',
-        "run_now_to_test": f'"{py}" "{entry}" {args}',
+        "windows": f"$action = New-ScheduledTaskAction -Execute '{win_python}' -Argument '{win_args}'\n"
+                   f"$trigger = New-ScheduledTaskTrigger -Daily -At '{int(hh):02d}:{mm}'\n"
+                   f"Register-ScheduledTask -TaskName '{task}' -Action $action -Trigger $trigger",
+        "mac_linux_cron": f'{int(mm)} {int(hh)} * * * {cron} >> {shlex.quote(str(home / "logs" / "cron.log"))} 2>&1',
+        "run_now_to_test": powershell if os.name == "nt" else cron,
         "credentials": f"The scheduler does not see Claude's settings. Put them in {_home() / 'refresh.env'} "
                        "(write_refresh_env_template creates it; the user types the passwords) or as user environment "
                        "variables.",
-        "note": "Give these commands to the user to run themselves. The computer must be on (or use a server / VM).",
+        "note": "The time uses the scheduler host's local timezone. Run the test first. Register the task only after "
+                "the user approves it. The scheduler host must be on and able to reach the database and destination.",
     }
 
 
@@ -1276,14 +1681,22 @@ def show_refresh_log(lines: int = 50) -> dict:
 
 # ---------------------------------------------------------------------------------------------- entry point
 def _cli(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="Refresh saved reports and file projects.")
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--refresh", metavar="REPORT")
+    action.add_argument("--refresh-all", action="store_true")
+    parser.add_argument("--home", type=Path, help="Working folder for the saved specs, templates and refresh.env.")
+    args = parser.parse_args(argv)
+    if args.home:
+        os.environ["RDS_HOME"] = str(args.home.expanduser().resolve())
     _load_env_file(_home() / "refresh.env")
     _clean_env()
     try:
-        if argv[0] == "--refresh-all":
+        if args.refresh_all:
             result = refresh_all_reports(True)
             failed = [n for n, r in result["results"].items() if r.get("error") or r.get("errors")]
         else:
-            result, failed = {argv[1]: _refresh(argv[1], True)}, []
+            result = {args.refresh: _refresh(args.refresh, True)}
             failed = [n for n, r in result.items() if r.get("errors")]
     except ToolError as e:
         print(f"REFRESH FAILED: {e}", file=sys.stderr)
@@ -1297,7 +1710,5 @@ _clean_env()
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] in ("--refresh-all", "--refresh"):
-        if sys.argv[1] == "--refresh" and len(sys.argv) < 3:
-            sys.exit("Usage: --refresh <report-name>  or  --refresh-all")
         sys.exit(_cli(sys.argv[1:]))
     mcp.run()

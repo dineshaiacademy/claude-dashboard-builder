@@ -5,6 +5,8 @@ description: Publish reports and dashboards to OneDrive or SharePoint and set up
 
 # Publish to OneDrive / SharePoint and refresh daily
 
+For a linked dashboard or a refreshable dataset, use `/dashboard-builder:refresh-data` and the [project delivery guide](../../docs/linked-report-projects.md) to keep the project folder structure.
+
 ## 1. Choose the destination (ask once; confirm before publishing to a shared site)
 
 | Destination | Format | Needs |
@@ -37,6 +39,6 @@ alone doesn't demonstrate write access to the destination folder.
 2. `write_refresh_env_template()` → the user opens `refresh.env` and types the database password and client secret
    themselves (the scheduler cannot see Claude's settings). Never ask the user to paste secrets into the chat.
 3. `get_refresh_schedule(time="07:00", report="<name>")` (blank report = all saved reports) → give the user the
-   `run_now_to_test` command first, then the Windows `schtasks` or macOS/Linux `cron` line. The user runs these
+   `run_now_to_test` command first, then the Windows PowerShell Task Scheduler script or macOS/Linux `cron` line. The user runs these
    themselves; the computer (or a server/VM) must be on at that time.
 4. Later: `show_refresh_log` to check runs, `refresh_report(name)` to refresh on demand.

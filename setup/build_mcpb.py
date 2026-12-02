@@ -18,7 +18,7 @@ How it works
   * Every build is checked before it is archived (required files, icon size, no secrets, every Python version present).
     An existing bundle for the same version and target is reused after its checksum is verified.
 
-Only requirements.txt (MCP SDK, SQLAlchemy, openpyxl, PyMySQL) goes into the bundle. The other database drivers
+Python packages from requirements.txt and the linked-dashboard browser assets go into the bundle. Other database drivers
 (psycopg, pymssql, oracledb, and SAP's hdbcli + sqlalchemy-hana) are installed by the server on first use of that
 database type. SAP's hdbcli is under the SAP Developer License Agreement, so each user fetches it themselves.
 
@@ -71,6 +71,7 @@ KEYWORDS = ["dashboard", "report", "sql", "sap-hana", "postgres", "sql-server", 
             "sharepoint", "excel", "read-only", "mcp"]
 FIXED_TIME = (2026, 1, 1, 0, 0, 0)  # zip timestamp: makes builds reproducible
 SECRET_NAMES = (".env", "secrets", ".pem", ".key", "password")
+SHEETJS_SHA256 = "0cb353f830d7288385492c83d277b058ddeac664ca51cf1393aa1fd3e2b70939"
 
 m = re.search(r'^_VERSION[ \t]*=[ \t]*"(\d+\.\d+\.\d+)"', SERVER.read_text(encoding="utf-8"), re.M)
 VERSION = m.group(1) if m else sys.exit("Cannot find _VERSION in rds_mcp_server.py")
@@ -108,14 +109,18 @@ def manifest(platform: str, command: str, tools: list[dict]) -> dict:
     return {
         "manifest_version": "0.3",
         "name": "dashboard-builder",
-        "display_name": "Report & Dashboard Studio",
+        "display_name": "Naya · Report & Dashboard Studio",
         "version": VERSION,
-        "description": f"Build reports and HTML dashboards from SAP HANA, PostgreSQL, SQL Server, MySQL, Oracle and "
-                       f"SQLite, published to OneDrive / SharePoint with daily refresh. {len(tools)} read-only tools.",
+        "description": f"Build native Excel dashboards, linked HTML reports, and SQL exports with Naya. "
+                       f"Optional OneDrive and SharePoint delivery. {len(tools)} tools. Ask 'Naya, how do I start?'",
         "long_description": (
-            "**Report & Dashboard Studio** lets Claude turn your database into finished reports: KPI dashboards, "
-            "charts, tables, Excel workbooks and CSV extracts, in seven ready-made themes (executive, sales, finance, "
-            "operations, HR, minimal, dark) or your own HTML template.\n\n"
+            "**Naya**, the Report & Dashboard Studio assistant from Dinesh AI Academy, turns your database into "
+            "finished reports: native Excel dashboards, linked HTML dashboards, charts, tables and CSV extracts. "
+            "HTML dashboards come in seven ready-made themes (executive, sales, finance, "
+            "operations, HR, minimal, dark) or use your own HTML template.\n\n"
+            "## How to start\n\nOpen a new Claude Desktop chat and ask `Naya, what can you do? Show me an example "
+            "prompt for an Excel dashboard from SAP HANA.` In Claude Code, run `/dashboard-builder:naya` for the "
+            "skill menu or `/dashboard-builder:prompt-library` for copy-ready prompts.\n\n"
             "**Any SQL database.** SAP HANA, PostgreSQL, SQL Server / Azure SQL, MySQL / MariaDB, Oracle and SQLite, "
             "or any SQLAlchemy URL. Add several named connections and mix them in one dashboard.\n\n"
             "**Read-only by design.** The server accepts a single SELECT or WITH statement, runs it in a read-only "
@@ -204,7 +209,8 @@ def notices(lib_dirs: list[Path]) -> str:
             "use: psycopg (LGPL-3.0), pymssql (LGPL-2.1), oracledb (Apache-2.0 / UPL), and SAP's hdbcli under the SAP\n"
             "Developer License Agreement with sqlalchemy-hana (Apache-2.0). SAP and SAP HANA are trademarks of SAP SE;\n"
             "this extension is not affiliated with SAP SE, Microsoft or Anthropic.\n")
-    return head + "\n".join(found[k] for k in sorted(found)) + "\n" + tail
+    browser = "\nSheetJS CE                   0.20.3       Apache-2.0 (server/browser/LICENSE-sheetjs.txt)\n"
+    return head + "\n".join(found[k] for k in sorted(found)) + browser + tail
 
 
 def png_size(path: Path) -> tuple[int, int]:
@@ -217,9 +223,12 @@ def png_size(path: Path) -> tuple[int, int]:
 def check(work: Path, mf: dict) -> None:
     """Refuse to ship a bundle that is incomplete or contains something it must not."""
     for need in ("manifest.json", "LICENSE", "README.md", "THIRD-PARTY-NOTICES.txt", "icon.png",
-                 "server/rds_mcp_server.py", "server/launch.py"):
+                 "server/rds_mcp_server.py", "server/launch.py", "server/browser/dashboard-data.js",
+                 "server/browser/xlsx.mini.min.js", "server/browser/LICENSE-sheetjs.txt"):
         if not (work / need).exists():
             die(f"{need} is missing from the bundle")
+    if hashlib.sha256((work / "server/browser/xlsx.mini.min.js").read_bytes()).hexdigest() != SHEETJS_SHA256:
+        die("SheetJS bytes differ from the pinned official browser build")
     for v in PY_VERSIONS:
         if not (work / "server" / f"lib-{v}").is_dir():
             die(f"server/lib-{v} is missing: Python {v} would not start")
@@ -270,8 +279,10 @@ def build(uv: str, target: str, tools: list[dict], stage: Path, out: Path) -> No
     work = stage / target
     (work / "server").mkdir(parents=True)
     shutil.copy2(SERVER, work / "server" / SERVER.name)
+    shutil.copytree(SERVER.parent / "browser", work / "server" / "browser")
     shutil.copy2(EXT / "launch.py", work / "server" / "launch.py")
-    for src, dst in ((SERVER_PLUGIN / "LICENSE", "LICENSE"), (EXT / "README.md", "README.md"), (EXT / "icon.png", "icon.png")):
+    for src, dst in ((SERVER_PLUGIN / "LICENSE", "LICENSE"), (EXT / "README.md", "README.md"),
+                     (SERVER_PLUGIN / ".claude-plugin" / "icon.png", "icon.png")):
         shutil.copy2(src, work / dst)
 
     reqs = [ln.strip() for ln in REQUIREMENTS.read_text(encoding="utf-8").splitlines()

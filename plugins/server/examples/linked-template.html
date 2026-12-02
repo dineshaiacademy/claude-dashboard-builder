@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retail sales by region</title>
+  <style>
+    body { max-width: 50rem; margin: 2rem auto; padding: 0 1rem; color: #172b4d; font: 1rem/1.5 system-ui, sans-serif; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+    th, td { border-bottom: 1px solid #ccd6e0; padding: .65rem; text-align: right; }
+    tr > :first-child { text-align: left; }
+    thead { background: #eef4f8; }
+    [data-rds-source] section { padding: .75rem 1rem; margin: 0 0 1rem; background: #eef4f8; border-radius: .4rem; }
+    [data-rds-source] p { margin: .35rem 0 0; }
+  </style>
+</head>
+<body>
+  <h1>Retail sales by region</h1>
+  <div data-rds-source></div>
+  <table>
+    <thead><tr><th scope="col">Region</th><th scope="col">Revenue</th></tr></thead>
+    <tbody id="sales"><tr><td colspan="2">Waiting for data</td></tr></tbody>
+  </table>
+  <script>
+    window.renderDashboard = ({ datasets }) => {
+      const { columns, rows } = datasets['regional-sales'];
+      const region = columns.indexOf('region');
+      const revenue = columns.indexOf('revenue');
+      if (region < 0 || revenue < 0) throw new Error('Missing sales columns');
+      const body = document.getElementById('sales');
+      const result = document.createDocumentFragment();
+      const amount = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+      for (const row of rows) {
+        const tr = document.createElement('tr');
+        tr.insertCell().textContent = row[region] ?? 'Unassigned';
+        tr.insertCell().textContent = row[revenue] == null ? '—' : amount.format(row[revenue]);
+        result.append(tr);
+      }
+      if (!rows.length) {
+        const tr = document.createElement('tr');
+        const cell = tr.insertCell();
+        cell.colSpan = 2;
+        cell.textContent = 'No sales match the current report filters.';
+        result.append(tr);
+      }
+      body.replaceChildren(result);
+    };
+  </script>
+  {{DATA_LOADER}}
+</body>
+</html>

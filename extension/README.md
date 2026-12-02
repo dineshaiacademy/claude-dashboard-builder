@@ -1,6 +1,6 @@
-# Report & Dashboard Studio: Claude Desktop extension
+# Naya · Report & Dashboard Studio for Claude Desktop
 
-Turn your database into finished reports and HTML dashboards with Claude. Built by [Dinesh AI Academy](https://dineshaiacademy.com).
+Ask Naya to turn your database into finished reports and HTML dashboards in Claude. Built by [Dinesh AI Academy](https://dineshaiacademy.com).
 
 - **Any SQL database:** SAP HANA, PostgreSQL, SQL Server / Azure SQL, MySQL / MariaDB, Oracle, SQLite, or any SQLAlchemy URL.
 - **Any report:** KPI dashboards, charts (bar, line, area, pie, doughnut, stacked, horizontal, scatter, radar), tables,
@@ -16,11 +16,17 @@ Turn your database into finished reports and HTML dashboards with Claude. Built 
    (`windows`, `mac-arm` for Apple Silicon, or `linux`). Click **Install**.
 3. Under **Configure**, enter the database type, host, a **read-only** user and its password. Every field is optional:
    skip it and Claude tells you what is missing the first time you ask.
-4. Open a new chat, switch on **Report & Dashboard Studio** and ask:
-   *"Test the connection, then build me a daily sales dashboard."*
+4. Open a new chat, switch on **Naya · Report & Dashboard Studio**, and ask
+   *“Naya, test my SAP HANA connection and build a daily sales dashboard.”* Ask *“Naya, what can you do?”* for an overview.
 
 The first use of PostgreSQL, SQL Server, Oracle or SAP HANA downloads that database driver once (needs internet).
 SAP's `hdbcli` driver is under SAP's own license terms.
+
+## How to start
+
+In a new Claude Desktop chat, ask “Naya, what can you do? Show me an example prompt for an Excel dashboard.” To build one, try “Naya, build a native Excel dashboard from my SAP HANA connection for the last 30 days. Show revenue and orders with a weekly trend. Save the workbook to my synced OneDrive Sales Reports folder after I approve the draft.”
+
+In Claude Code, use `/dashboard-builder:naya` for the skill menu or `/dashboard-builder:prompt-library` for examples. [Copy-ready Naya prompts](https://github.com/dineshaiacademy/claude-dashboard-builder/blob/main/plugins/server/skills/prompt-library/examples.md)
 
 ## Passwords and secrets
 
@@ -37,6 +43,10 @@ this database** for the steps that match your data source.
 - **SQLite.** Use the database file path. Leave the username and password blank.
 
 See the [full credential setup guide](https://github.com/dineshaiacademy/claude-dashboard-builder/blob/main/plugins/server/docs/runtime-requirements.md#passwords-and-secrets).
+
+## Linked dashboards and refreshable files
+
+Ask “Naya, use my HTML template and the SAP HANA connection to build `index.html` that can read JSON, Excel, and CSV from the data folder. Use Excel by default.” Give the template path or attach the file. Use the dashboard's data-source control to switch among the formats generated for the project. On an approved web host, the browser checks the chosen source every minute. From disk, select the appropriate file or files in the dashboard's picker. [Linked report setup and examples](https://github.com/dineshaiacademy/claude-dashboard-builder/blob/main/plugins/server/docs/linked-report-projects.md)
 
 ## OneDrive and SharePoint setup
 

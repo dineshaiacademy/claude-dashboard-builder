@@ -44,6 +44,9 @@ jobs:
           echo "DIST=dist/$version" >> "$GITHUB_ENV"
           echo "RELEASE_SOURCE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           uv run --no-project --with-requirements plugins/server/requirements.txt python -m unittest discover -s tests -v
+          if [ -f tests/test_dashboard_data.cjs ]; then
+            node --test tests/test_dashboard_data.cjs
+          fi
       - name: Build bundles and audit packaged dependencies
         shell: bash
         run: |

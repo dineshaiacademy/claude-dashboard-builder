@@ -1,7 +1,7 @@
 {
   "name": "dashboard-builder",
   "version": "1.0.2",
-  "description": "Build any report or HTML dashboard from SAP HANA, PostgreSQL, SQL Server, MySQL, Oracle or SQLite, and publish it to OneDrive or SharePoint with a daily refresh. Read-only.",
+  "description": "Naya by Dinesh AI Academy builds native Excel dashboards, linked HTML reports, and SQL exports. Start with /dashboard-builder:naya for skills or /dashboard-builder:prompt-library for examples.",
   "author": {
     "name": "Dinesh AI Academy",
     "email": "support@dineshaiacademy.com",

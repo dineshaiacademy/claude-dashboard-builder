@@ -6,6 +6,17 @@ the GitHub release with the [release template](releases/RELEASE_TEMPLATE.md).
 
 ## Unreleased
 
+- Added `excel-dashboard` for native Excel charts and formula-linked KPIs, with filterable query sheets. The saved project rebuilds the same `.xlsx` file on refresh and supports delivery to local or synced folders, SharePoint via approved Microsoft Graph, or a supported connector in Claude.
+- Added `prompt-library` with copy-ready examples covering every installed Studio skill, plus delivery and refresh recipes. The plugin listing and Desktop description now tell users where to start.
+- Naya is the reporting assistant from Dinesh AI Academy. Run `/dashboard-builder:naya` in Claude Code for a menu,
+  or add a request after the command to open the corresponding reporting workflow. Type `/dashboard-builder:`
+  to see the available skills. The plugin installation ID and its four existing commands stay compatible.
+- The Desktop bundle displays **Naya · Report & Dashboard Studio**. Enable it and address Naya in chat to build
+  reports and dashboards, test a database connection, publish files, or set up a refresh.
+- Added `extract-data`, `link-template`, `refresh-data`, and `automate-report` under `/dashboard-builder:`. Use them individually or build a pipeline from a connected database and a template in OneDrive, SharePoint, or a local folder.
+- A saved project can write `index.html` with a linked JSON file, Excel workbook, and CSVs. The dashboard reads the selected format directly, with a configurable default. A hosted dashboard checks the selected files every minute. A page opened from disk offers a file picker. Excel and CSV parsing runs in the browser using bundled SheetJS CE 0.20.3. Saved SQL updates files at the same paths, and failed queries or changed columns leave the previous data in place.
+- Project delivery can keep files on the host, copy them to a local or synced folder, publish through approved Microsoft Graph, or hand them off to an interactive connector. Scheduler commands now retain custom working folders and use the bundled Desktop launcher when present. See the [project setup and example](plugins/server/docs/linked-report-projects.md).
+
 ## 1.0.2
 
 - The Desktop Configure form keeps direct password entry available and warns that Claude Desktop can display the
