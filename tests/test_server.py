@@ -217,7 +217,12 @@ class Packaging(unittest.TestCase):
         self.assertFalse(any(f["required"] for f in mf["user_config"].values()))
         env = mf["server"]["mcp_config"]["env"]
         self.assertTrue(all(v.startswith("${user_config.") for v in env.values()))
-        self.assertEqual(set(env), set(server._ENV_KEYS) - {"RDS_DB_URL"})  # Desktop: fields, not a URL
+        self.assertEqual(set(env), set(server._ENV_KEYS) - {"RDS_DB_URL"})
+        self.assertIn(build_mcpb.COFFEE_URL, mf["long_description"])
+
+    def test_coffee_link_everywhere(self):
+        for f in ("README.md", "extension/README.md", ".github/FUNDING.yml"):
+            self.assertIn(build_mcpb.COFFEE_URL, (ROOT / f).read_text(encoding="utf-8"), f)  # Desktop: fields, not a URL
 
 
 if __name__ == "__main__":
