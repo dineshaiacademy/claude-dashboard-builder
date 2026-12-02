@@ -1,0 +1,33 @@
+{
+  "mcpServers": {
+    "report-dashboard-studio": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--no-project",
+        "--with-requirements",
+        "${CLAUDE_PLUGIN_ROOT}/requirements.txt",
+        "python",
+        "${CLAUDE_PLUGIN_ROOT}/report-dashboard-studio/rds_mcp_server.py"
+      ],
+      "env": {
+        "RDS_DB_TYPE": "${RDS_DB_TYPE:-}",
+        "RDS_DB_HOST": "${RDS_DB_HOST:-}",
+        "RDS_DB_PORT": "${RDS_DB_PORT:-}",
+        "RDS_DB_NAME": "${RDS_DB_NAME:-}",
+        "RDS_DB_USER": "${RDS_DB_USER:-}",
+        "RDS_DB_PASSWORD": "${RDS_DB_PASSWORD:-}",
+        "RDS_DB_SCHEMA": "${RDS_DB_SCHEMA:-}",
+        "RDS_DB_URL": "${RDS_DB_URL:-}",
+        "RDS_DB_ENCRYPT": "${RDS_DB_ENCRYPT:-true}",
+        "RDS_CONNECTIONS_FILE": "${RDS_CONNECTIONS_FILE:-}",
+        "RDS_HOME": "${RDS_HOME:-}",
+        "RDS_PUBLISH_TO": "${RDS_PUBLISH_TO:-}",
+        "RDS_M365_TENANT_ID": "${RDS_M365_TENANT_ID:-}",
+        "RDS_M365_CLIENT_ID": "${RDS_M365_CLIENT_ID:-}",
+        "RDS_M365_CLIENT_SECRET": "${RDS_M365_CLIENT_SECRET:-}"
+      }
+    }
+  }
+}
