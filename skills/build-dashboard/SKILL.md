@@ -5,7 +5,7 @@ description: Build an HTML dashboard (KPI tiles, charts, tables) from SAP HANA, 
 
 # Build a dashboard
 
-Uses the `report-dashboard-studio` MCP tools. Every query is read-only.
+Uses the `server` MCP tools. Every query is read-only.
 
 ## 1. Understand the ask (one short question at most)
 

@@ -23,7 +23,7 @@ subprocess.run([sys.executable, str(ROOT / "examples" / "make_sample_db.py"), st
 os.environ.update({"RDS_HOME": str(TMP / "home"), "RDS_DB_TYPE": "sqlite", "RDS_DB_NAME": str(DB)})
 for key in ("RDS_DB_URL", "RDS_CONNECTIONS_FILE", "RDS_PUBLISH_TO", "RDS_M365_TENANT_ID"):
     os.environ.pop(key, None)
-sys.path.insert(0, str(ROOT / "report-dashboard-studio"))
+sys.path.insert(0, str(ROOT / "server"))
 sys.path.insert(0, str(ROOT / "setup"))
 
 import build_mcpb  # noqa: E402
@@ -204,14 +204,14 @@ class Packaging(unittest.TestCase):
             self.assertTrue(text.startswith(f"---\nname: {s.parent.name}\ndescription: "), s)
 
     def test_plugin_mcp_config(self):
-        cfg = json.loads((ROOT / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["report-dashboard-studio"]
-        self.assertIn("${CLAUDE_PLUGIN_ROOT}/report-dashboard-studio/rds_mcp_server.py", cfg["args"])
+        cfg = json.loads((ROOT / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["server"]
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/server/rds_mcp_server.py", cfg["args"])
         self.assertEqual(set(cfg["env"]), set(build_mcpb.USER_ENV) | {"RDS_DB_URL"})
 
     def test_manifest(self):
         tools = [{"name": "t", "description": "d"}]
         mf = build_mcpb.manifest("win32", "python", tools)
-        self.assertEqual(mf["name"], "report-dashboard-studio")
+        self.assertEqual(mf["name"], "server")
         self.assertTrue(mf["user_config"]["password"]["sensitive"])
         self.assertTrue(mf["user_config"]["m365_client_secret"]["sensitive"])
         self.assertFalse(any(f["required"] for f in mf["user_config"].values()))

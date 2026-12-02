@@ -13,7 +13,7 @@ __pycache__/
 *.log
 *.bak
 dist/
-report-dashboard-studio/lib/
+server/lib/
 
 # Local project notes and scripts
 /project-log.md

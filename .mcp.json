@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "report-dashboard-studio": {
+    "server": {
       "command": "uv",
       "args": [
         "run",
@@ -9,7 +9,7 @@
         "--with-requirements",
         "${CLAUDE_PLUGIN_ROOT}/requirements.txt",
         "python",
-        "${CLAUDE_PLUGIN_ROOT}/report-dashboard-studio/rds_mcp_server.py"
+        "${CLAUDE_PLUGIN_ROOT}/server/rds_mcp_server.py"
       ],
       "env": {
         "RDS_DB_TYPE": "${RDS_DB_TYPE:-}",

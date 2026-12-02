@@ -33,8 +33,8 @@ template with `{{TITLE}}`, `{{CONTENT}}`, `{{SCRIPTS}}` placeholders ([example](
 Requires [uv](https://docs.astral.sh/uv/getting-started/installation/) (it provides Python and the packages).
 
 ```text
-/plugin marketplace add dineshaiacademy/report-dashboard-studio-claude-plugin
-/plugin install report-dashboard-studio@dinesh-ai-academy
+/plugin marketplace add dineshaiacademy/server-claude-plugin
+/plugin install server@dinesh-ai-academy
 ```
 
 Set the connection as environment variables before starting Claude (or put them in your shell profile), then restart:
@@ -112,12 +112,12 @@ It builds all four targets into `dist/<version>/` with a `SHA256SUMS.txt`; pass 
 
 | Target | Bundle for version 1.0.0 |
 |---|---|
-| Windows x64 | `report-dashboard-studio-1.0.0-windows.mcpb` |
-| macOS Apple Silicon | `report-dashboard-studio-1.0.0-mac-arm.mcpb` |
-| macOS Intel | `report-dashboard-studio-1.0.0-mac-intel.mcpb` |
-| Linux x86-64 | `report-dashboard-studio-1.0.0-linux.mcpb` |
+| Windows x64 | `server-1.0.0-windows.mcpb` |
+| macOS Apple Silicon | `server-1.0.0-mac-arm.mcpb` |
+| macOS Intel | `server-1.0.0-mac-intel.mcpb` |
+| Linux x86-64 | `server-1.0.0-linux.mcpb` |
 
-The builder reads its version from `version=` in `report-dashboard-studio/rds_mcp_server.py`. For a release: bump the
+The builder reads its version from `version=` in `server/rds_mcp_server.py`. For a release: bump the
 version, add a `CHANGELOG.md` entry, build, verify against `SHA256SUMS.txt`, commit, and create a GitHub release
 (tag `v1.0.0`) with the `.mcpb` files and `SHA256SUMS.txt` attached. `dist/` is Git-ignored.
 
@@ -133,7 +133,7 @@ uv run --no-project --with-requirements requirements.txt python -m unittest disc
 .claude-plugin/        plugin.json and marketplace.json (Claude Code / Cowork plugin)
 .mcp.json              how the plugin starts the MCP server
 skills/                build-dashboard · build-report · publish-and-schedule · connect-database
-report-dashboard-studio/rds_mcp_server.py   the MCP server (also the --refresh-all runner)
+server/rds_mcp_server.py   the MCP server (also the --refresh-all runner)
 extension/             Claude Desktop extension launcher, README and icon
 setup/build_mcpb.py    builds the .mcpb bundles
 examples/              sample database, dashboard/report specs, connections and template examples
@@ -144,7 +144,7 @@ tests/                 offline tests
 ## Security & support
 
 - Report a vulnerability privately — see [SECURITY.md](SECURITY.md). Never post credentials or hostnames in public issues.
-- Bugs & feature requests: open an [issue](https://github.com/dineshaiacademy/report-dashboard-studio-claude-plugin/issues).
+- Bugs & feature requests: open an [issue](https://github.com/dineshaiacademy/server-claude-plugin/issues).
 - Enterprise rollout, training & custom versions: support@dineshaiacademy.com · [dineshaiacademy.com](https://dineshaiacademy.com)
 
 ## Support this project

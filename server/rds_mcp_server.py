@@ -1,4 +1,4 @@
-"""Report & Dashboard Studio (report-dashboard-studio) by Dinesh AI Academy: a read-only MCP server that turns data in
+"""Report & Dashboard Studio (server) by Dinesh AI Academy: a read-only MCP server that turns data in
 SAP HANA, PostgreSQL, SQL Server, MySQL / MariaDB, Oracle, SQLite (or any SQLAlchemy database) into HTML dashboards,
 Excel / CSV reports, saves them as re-runnable report specs, and publishes them to OneDrive or SharePoint for a daily
 refresh. Python only, written with the MCP Python SDK + SQLAlchemy. https://dineshaiacademy.com
@@ -361,7 +361,7 @@ def _schema(schema: str, cfg: dict) -> str | None:
 
 # ---------------------------------------------------------------------------------------------- server
 mcp = MCPServer(
-    "report-dashboard-studio",
+    "server",
     title=f"{_PRODUCT} · Dinesh AI Academy",
     description="Read-only reports and HTML dashboards from SAP HANA, PostgreSQL, SQL Server, MySQL, Oracle and more, "
                 "published to OneDrive / SharePoint with daily refresh.",

@@ -1,5 +1,5 @@
 {
-  "name": "report-dashboard-studio",
+  "name": "server",
   "version": "1.0.0",
   "description": "Build any report or HTML dashboard from SAP HANA, PostgreSQL, SQL Server, MySQL, Oracle or SQLite, and publish it to OneDrive or SharePoint with a daily refresh. Read-only.",
   "author": {
@@ -7,8 +7,8 @@
     "email": "support@dineshaiacademy.com",
     "url": "https://dineshaiacademy.com"
   },
-  "homepage": "https://github.com/dineshaiacademy/report-dashboard-studio-claude-plugin",
-  "repository": "https://github.com/dineshaiacademy/report-dashboard-studio-claude-plugin",
+  "homepage": "https://github.com/dineshaiacademy/server-claude-plugin",
+  "repository": "https://github.com/dineshaiacademy/server-claude-plugin",
   "license": "MIT",
   "keywords": ["dashboard", "report", "sql", "sap-hana", "postgres", "sql-server", "mysql", "oracle", "onedrive", "sharepoint", "excel", "mcp"]
 }
