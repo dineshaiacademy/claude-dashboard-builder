@@ -1,15 +1,112 @@
 # Report & Dashboard Studio changelog
 
+Record user-facing changes under **Unreleased**. For each version, document what users can do, setup and upgrade
+steps, compatibility changes, the shipped files, and what was verified. Use the completed version entry to prepare
+the GitHub release with the [release template](releases/RELEASE_TEMPLATE.md).
+
+## Unreleased
+
 ## 1.0.0
 
-- First release: Claude plugin (Claude Code / Cowork) and Claude Desktop extension with 24 read-only tools.
-- Databases: SAP HANA, PostgreSQL, SQL Server / Azure SQL, MySQL / MariaDB, Oracle, SQLite and any SQLAlchemy URL,
-  with several named connections in `connections.json`.
-- Dashboards and reports: KPI tiles with period comparison, nine chart types, tables and text, seven themes,
-  dashboard and printable report layouts, custom HTML templates; outputs HTML, Excel, CSV and JSON.
-- Saved report specs, on-demand and scheduled refresh (`--refresh-all`), refresh log.
-- Publishing to SharePoint libraries and OneDrive through Microsoft Graph (app-only) or a synced folder.
-- Four skills: build-dashboard, build-report, publish-and-schedule, connect-database.
-- Optional PayPal "buy us a coffee" link in the extension description, the packaged README, the GitHub README and the
-  repository's Sponsor button (`.github/FUNDING.yml`).
-- Platform bundles for Windows x64, Apple Silicon, Intel macOS and Linux x86-64, for Python 3.11 to 3.14.
+### Products and upgrade details
+
+- Report & Dashboard Studio provides a Claude plugin for Claude Code and Cowork and a Claude Desktop extension with
+  24 MCP tools. They share one MCP server under `plugins/server/`. Both use the [MIT License](plugins/server/LICENSE).
+- The plugin and Desktop extension use the ID `dashboard-builder`. For a checkout or plugin registration that used
+  the old ID `server`, use `dashboard-builder@dinesh-ai-academy` when installing from the Claude marketplace. In
+  Claude Desktop, select the new `.mcpb` for your platform and check the database and publishing configuration before
+  running a refresh. Settings migration from the earlier extension ID was outside the verified upgrade path.
+- The Claude plugin launches its MCP server through `uv`. The Desktop bundle uses Python 3.11, 3.12, 3.13, or 3.14
+  with pip on `PATH` as `python` on Windows or `python3` on macOS and Linux. In Desktop, use **Settings → Desktop app
+  → Manage** next to **Extensions**, then **Advanced settings → Install Extension**. Configuration fields can be
+  filled in after installation.
+- The extension install description, the bundled README, the repository README, and the GitHub Sponsor configuration
+  include an optional PayPal support link.
+
+### Database connections and query limits
+
+- Connect to SAP HANA, PostgreSQL, SQL Server or Azure SQL, MySQL or MariaDB, Oracle, and SQLite. Use `RDS_DB_URL`
+  for a SQLAlchemy URL. Configure additional databases with `RDS_CONNECTIONS_FILE` and choose the connection for
+  an entire report or for individual sections. See the [named connection example](plugins/server/examples/connections.example.json).
+- SQLite uses Python's built-in driver. The bundle includes PyMySQL. The first use of SAP HANA, PostgreSQL, SQL Server,
+  or Oracle downloads the corresponding driver and requires internet access. The SAP `hdbcli` driver is subject to
+  SAP's license. See the [dependency and license details](THIRD-PARTY-NOTICES.md).
+- Database tools accept a single read-only `SELECT` or `WITH` query and reject writes, DDL, `SELECT INTO`, and locking
+  statements. PostgreSQL, MySQL, MariaDB, and Oracle use read-only transactions. SQLite uses `query_only`. Use a login
+  with `SELECT` privileges for the datasets being reported.
+- `run_query` returns up to 200 rows to Claude. `export_query` saves up to 50,000 rows as `.xlsx`, `.csv`, `.html`,
+  or `.json`. Dashboard charts and tables can read up to 50,000 rows per section. Aggregate in SQL for larger datasets.
+
+### Reports, dashboards, and refresh
+
+- Combine KPI tiles, including comparisons against a prior period, with charts, tables, and explanatory text. Chart
+  types are bar, line, area, pie, doughnut, horizontal bar, stacked bar, scatter, and radar. Choose the `executive`,
+  `sales`, `finance`, `operations`, `hr`, `minimal`, or `dark` theme and use a dashboard or a printable report layout.
+- Supply a custom HTML file with `{{TITLE}}`, `{{CONTENT}}`, and `{{SCRIPTS}}` placeholders. Preview query results
+  before building. A failed section records its error while other sections can still render. Dashboard builds can
+  write HTML, Excel workbooks, and CSV files. See the [sample dashboard spec](plugins/server/examples/daily-sales-dashboard.json),
+  [finance report spec](plugins/server/examples/monthly-finance-report.json), and [HTML template](plugins/server/examples/custom-template.html).
+- Save report specs under `RDS_HOME/reports/`. Run `--refresh <report-name>` for one report or `--refresh-all` for
+  every saved spec. `get_refresh_schedule` supplies commands for Windows Task Scheduler and macOS or Linux cron.
+  Scheduled jobs get settings from `refresh.env` or the user's environment and write their history to `logs/refresh.log`.
+  The settings template leaves passwords and client secrets blank.
+- Publish to a OneDrive-synced folder or upload directly to OneDrive or a SharePoint document library through
+  Microsoft Graph. The direct option uses an Entra application with a tenant ID, client ID, and client secret.
+  Refreshes replace files of the same name, so shared links keep pointing to the latest report. SharePoint commonly
+  downloads HTML files. Publish the workbook alongside the dashboard for Excel for the web. See the
+  [Microsoft 365 setup guide](plugins/server/docs/microsoft365-setup.md).
+
+### Claude tools and skills
+
+| Task | Tools included |
+|---|---|
+| Connection setup | `list_connections`, `test_connection`, `show_config` |
+| Database exploration | `list_schemas`, `list_tables`, `describe_table`, `get_sample_data`, `search_columns` |
+| Query and export | `run_query`, `export_query` |
+| Dashboard design and build | `list_templates`, `preview_dashboard_spec`, `build_dashboard` |
+| Saved reports | `save_report`, `list_reports`, `get_report`, `refresh_report`, `refresh_all_reports` |
+| Publishing | `publish_file`, `test_microsoft365`, `list_published_files` |
+| Scheduling and logs | `get_refresh_schedule`, `write_refresh_env_template`, `show_refresh_log` |
+
+The Claude plugin adds the `build-dashboard`, `build-report`, `publish-and-schedule`, and `connect-database` skills.
+
+### HANA Report Studio marketplace addition
+
+- The repository marketplace also offers `hana-report-studio@dinesh-ai-academy` as a separate Claude plugin. It
+  has its own Python engine, requirements, and proprietary license designation. The Desktop bundles listed below
+  contain Report & Dashboard Studio.
+- HANA Report Studio streams extracts from SAP HANA, SQLAlchemy sources, SQLite, Excel, or CSV into staged files.
+  It builds formatted Excel workbooks and offline HTML dashboards, can split data across Excel sheets when it reaches
+  Excel's row limit, and can reload dashboard data from an existing workbook. The refresh scripts support Windows
+  Task Scheduler and macOS or Linux cron.
+- The built-in templates cover Executive Sales, Store Performance, Category & Product Mix, Inventory Health,
+  Customer & Loyalty, Promotion Effectiveness, and Generic Analytics. A custom template example includes the source
+  HTML, slot mappings, and report spec. The eight skills cover project setup, data extraction, template selection,
+  custom template import, workbook creation, dashboard rendering, Excel reuse, and daily refresh. See the
+  [HANA Report Studio setup and examples](plugins/hana-report-studio/README.md).
+
+### Desktop bundles and versioning
+
+| Target | Version 1.0.0 file |
+|---|---|
+| Windows x64 | `dashboard-builder-1.0.0-windows.mcpb` |
+| macOS Apple Silicon | `dashboard-builder-1.0.0-mac-arm.mcpb` |
+| macOS Intel | `dashboard-builder-1.0.0-mac-intel.mcpb` |
+| Linux x86-64 | `dashboard-builder-1.0.0-linux.mcpb` |
+
+The local archive at `dist/1.0.0/` also includes `SHA256SUMS.txt` and a README for manual installation and builds.
+The MCP server version sets the manifest version, bundle filenames, and archive directory. A repeat build verifies
+existing bundles against `SHA256SUMS.txt` before reusing them. A new version gets its own `dist/<version>/` directory.
+
+### Verification completed for 1.0.0
+
+- All 25 offline tests passed, including SQLite query and write protection, report generation, local publication,
+  scheduling commands, and extension manifest checks.
+- All four archives passed SHA-256, archive integrity, manifest version, and architecture checks for the bundled
+  Python variants. Each target was rerun individually and reused its verified archive.
+- The Windows x64 archive was extracted and its launcher returned all 24 tools over MCP using the bundled dependencies.
+  macOS and Linux validation covered the archives. Native execution on those platforms and installation through the
+  Claude Desktop UI were outside the verification performed here.
+- HANA Report Studio generated Excel and HTML from synthetic data for all seven built-in templates and the custom
+  template example. A generated workbook also regenerated a dashboard. Live SAP HANA, Microsoft Graph publishing,
+  and an unattended scheduled refresh remain unverified.

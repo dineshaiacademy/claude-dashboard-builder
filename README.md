@@ -117,7 +117,7 @@ Install uv, then run this command from the repository root on Windows, macOS, or
 uv run setup/build_mcpb.py
 ```
 
-It builds all four targets into `dist/<version>/` with a `SHA256SUMS.txt`; pass target names to build a subset
+It builds all four targets into `dist/<version>/` with a `SHA256SUMS.txt`. Pass target names to build a subset
 (`uv run setup/build_mcpb.py windows mac-arm`).
 
 | Target | Bundle for version 1.0.0 |
@@ -127,9 +127,23 @@ It builds all four targets into `dist/<version>/` with a `SHA256SUMS.txt`; pass 
 | macOS Intel | `dashboard-builder-1.0.0-mac-intel.mcpb` |
 | Linux x86-64 | `dashboard-builder-1.0.0-linux.mcpb` |
 
-The builder reads its version from `version=` in `plugins/server/server/rds_mcp_server.py`. For a release: bump the
-version, add a `CHANGELOG.md` entry, build, verify against `SHA256SUMS.txt`, commit, and create a GitHub release
-(tag `v1.0.0`) with the `.mcpb` files and `SHA256SUMS.txt` attached. `dist/` is Git-ignored.
+### Build a new version
+
+Follow the [GitHub release guide](releases/RELEASE_GUIDE.md) for the full build, verification, and publishing workflow.
+
+1. Set the new `MAJOR.MINOR.PATCH` version in `plugins/server/server/rds_mcp_server.py`, in
+   `plugins/server/.claude-plugin/plugin.json`, and in the `dashboard-builder` entry in `.claude-plugin/marketplace.json`.
+2. Move the relevant entries from **Unreleased** to the new version in [CHANGELOG.md](CHANGELOG.md). Use the
+   [release template](releases/RELEASE_TEMPLATE.md) to draft the GitHub release notes.
+3. Run `uv run setup/build_mcpb.py` and check the files against `dist/<version>/SHA256SUMS.txt`. Use
+   `Get-FileHash -Algorithm SHA256 <file>` on Windows or `shasum -a 256 -c SHA256SUMS.txt` from the version folder
+   on macOS or Linux.
+4. For a GitHub release, tag the source `v<version>`. Attach the four bundles and `SHA256SUMS.txt` from
+   `dist/<version>/`.
+
+The builder takes the version from the MCP server and uses it in the bundle manifest, filename, and output folder.
+Re-running the same version verifies the archived files and builds any missing targets. Bump the version to release
+changed code. Each version has its own folder under Git-ignored `dist/`.
 
 ## Run the offline checks
 
@@ -145,6 +159,7 @@ plugins/server/              Report & Dashboard Studio plugin and shared MCP ser
 plugins/hana-report-studio/   HANA Report Studio plugin, reporting engine, and templates
 extension/                   Claude Desktop extension launcher, README, and icon
 setup/build_mcpb.py          packages the extension with the shared MCP server
+releases/                    GitHub release guide and reusable template
 tests/                       offline tests
 ```
 

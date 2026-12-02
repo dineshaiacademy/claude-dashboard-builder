@@ -215,7 +215,8 @@ class Packaging(unittest.TestCase):
     def test_manifest(self):
         tools = [{"name": "t", "description": "d"}]
         mf = build_mcpb.manifest("win32", "python", tools)
-        self.assertEqual(mf["name"], "server")
+        plugin = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(mf["name"], plugin["name"])
         self.assertTrue(mf["user_config"]["password"]["sensitive"])
         self.assertTrue(mf["user_config"]["m365_client_secret"]["sensitive"])
         self.assertFalse(any(f["required"] for f in mf["user_config"].values()))
