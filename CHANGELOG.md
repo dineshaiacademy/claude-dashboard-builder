@@ -10,4 +10,6 @@
 - Saved report specs, on-demand and scheduled refresh (`--refresh-all`), refresh log.
 - Publishing to SharePoint libraries and OneDrive through Microsoft Graph (app-only) or a synced folder.
 - Four skills: build-dashboard, build-report, publish-and-schedule, connect-database.
+- Optional PayPal "buy us a coffee" link in the extension description, the packaged README, the GitHub README and the
+  repository's Sponsor button (`.github/FUNDING.yml`).
 - Platform bundles for Windows x64, Apple Silicon, Intel macOS and Linux x86-64, for Python 3.11 to 3.14.

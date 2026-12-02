@@ -55,6 +55,7 @@ TARGETS = {
 # Brand and contact (public, from https://dineshaiacademy.com)
 HOMEPAGE = "https://dineshaiacademy.com"
 SUPPORT = "mailto:support@dineshaiacademy.com"
+COFFEE_URL = "https://www.paypal.com/ncp/payment/BY5NCR57JDUTC"
 PRIVACY = "https://dineshaiacademy.com/privacy-policy.html"
 REPO = "https://github.com/dineshaiacademy/report-dashboard-studio-claude-plugin"
 USER_ENV = {"RDS_DB_TYPE": "db_type", "RDS_DB_HOST": "host", "RDS_DB_PORT": "port", "RDS_DB_NAME": "database",
@@ -123,7 +124,9 @@ def manifest(platform: str, command: str, tools: list[dict]) -> dict:
             "Nothing is sent to Dinesh AI Academy.\n\n"
             "Needs Python 3.11 to 3.14 with pip. The first use of PostgreSQL, SQL Server, Oracle or SAP HANA "
             "downloads that driver once (SAP's hdbcli is under the SAP Developer License Agreement).\n\n"
-            "Built by Dinesh AI Academy. MIT licensed: free for personal and commercial use."),
+            "Built by Dinesh AI Academy. MIT licensed: free for personal and commercial use.\n\n"
+            f"If Report & Dashboard Studio saved you time, you can [buy us a coffee via PayPal]({COFFEE_URL}). "
+            "Your support helps us fix bugs and test new releases."),
         "author": AUTHOR,
         "homepage": HOMEPAGE,
         "documentation": REPO,

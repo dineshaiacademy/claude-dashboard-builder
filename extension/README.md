@@ -26,6 +26,10 @@ SAP's `hdbcli` driver is under SAP's own license terms.
 
 Use a database login that can only `SELECT`. Never use an admin login.
 
+## Support this project
+
+If Report & Dashboard Studio saved you time, you can [buy us a coffee via PayPal](https://www.paypal.com/ncp/payment/BY5NCR57JDUTC). Your support helps us fix bugs and test new releases.
+
 ## Licence
 
 MIT: free for personal and commercial use. See `LICENSE` and `THIRD-PARTY-NOTICES.txt`.
