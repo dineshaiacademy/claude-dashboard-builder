@@ -6,6 +6,12 @@ the GitHub release with the [release template](releases/RELEASE_TEMPLATE.md).
 
 ## Unreleased
 
+- Added a Claude Desktop setup guide linked from the extension details and referenced next to Database type. The guide is included in the bundle and covers connection fields, credentials, delivery options, and the first connection test.
+- Added Windows screenshots of the Extensions entry, a blank database form, populated SAP HANA Cloud and SQLite examples, and the credential and publishing settings. The images are bundled with the guide for offline viewing.
+## 1.1.0
+
+### Reporting workflows
+
 - Added `excel-dashboard` for native Excel charts and formula-linked KPIs, with filterable query sheets. The saved project rebuilds the same `.xlsx` file on refresh and supports delivery to local or synced folders, SharePoint via approved Microsoft Graph, or a supported connector in Claude.
 - Added `prompt-library` with copy-ready examples covering every installed Studio skill, plus delivery and refresh recipes. The plugin listing and Desktop description now tell users where to start.
 - Naya is the reporting assistant from Dinesh AI Academy. Run `/dashboard-builder:naya` in Claude Code for a menu,
@@ -16,6 +22,24 @@ the GitHub release with the [release template](releases/RELEASE_TEMPLATE.md).
 - Added `extract-data`, `link-template`, `refresh-data`, and `automate-report` under `/dashboard-builder:`. Use them individually or build a pipeline from a connected database and a template in OneDrive, SharePoint, or a local folder.
 - A saved project can write `index.html` with a linked JSON file, Excel workbook, and CSVs. The dashboard reads the selected format directly, with a configurable default. A hosted dashboard checks the selected files every minute. A page opened from disk offers a file picker. Excel and CSV parsing runs in the browser using bundled SheetJS CE 0.20.3. Saved SQL updates files at the same paths, and failed queries or changed columns leave the previous data in place.
 - Project delivery can keep files on the host, copy them to a local or synced folder, publish through approved Microsoft Graph, or hand them off to an interactive connector. Scheduler commands now retain custom working folders and use the bundled Desktop launcher when present. See the [project setup and example](plugins/server/docs/linked-report-projects.md).
+
+### Install and upgrade
+
+- Install the `.mcpb` for Windows x64, macOS Apple Silicon, or Linux x86-64. The extension keeps the `dashboard-builder` ID and supports Python 3.11–3.14 with pip. It appears in Claude Desktop as **Naya · Report & Dashboard Studio**. Open a new chat and ask “Naya, how do I start?”
+- Existing report specs keep their prior behavior. Regenerate a linked dashboard to add the source selector. Use an approved synced folder or Microsoft Graph destination for unattended delivery. A Claude connector can transfer files interactively when it supports the destination.
+- Includes the v1.0.2 credential display guidance. If upgrading from v1.0.1, see the v1.0.2 entry below for password handling and data-source-specific setup.
+
+### Local bundles and verification
+
+| Platform | Bundle |
+| --- | --- |
+| Windows x64 | `dashboard-builder-1.1.0-windows.mcpb` |
+| macOS Apple Silicon | `dashboard-builder-1.1.0-mac-arm.mcpb` |
+| Linux x86-64 | `dashboard-builder-1.1.0-linux.mcpb` |
+
+- All three archives passed checksum and integrity checks. The builder verified the pinned SheetJS browser asset. The package audit generated a CycloneDX SBOM for each bundle and found no OSV advisory matches for 33 packaged Python package versions.
+- All 37 Python tests and three JavaScript tests passed. The Windows bundle launched with all 24 MCP tools and rebuilt a native Excel workbook and three-format HTML dashboard from SQLite using its packaged launcher.
+- The Linux bundle launched in a Python 3.12 Linux container with all 24 MCP tools. The macOS archive was checked for Apple Silicon wheels across the four supported Python versions. Launch on a native Mac remains unverified.
 
 ## 1.0.2
 

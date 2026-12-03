@@ -14,8 +14,8 @@ Ask Naya to turn your database into finished reports and HTML dashboards in Clau
 1. Install **Python 3.11–3.14** with pip. Check with `python --version` on Windows or `python3 --version` on macOS and Linux.
 2. Open Claude Desktop → **Settings → Extensions**, and drag in the `.mcpb` file for your computer
    (`windows`, `mac-arm` for Apple Silicon, or `linux`). Click **Install**.
-3. Under **Configure**, enter the database type, host, a **read-only** user and its password. Every field is optional:
-   skip it and Claude tells you what is missing the first time you ask.
+3. Under **Configure**, follow the [Desktop setup guide](CONFIGURE.md) for your database and delivery method.
+   Use a **read-only** database account and fill in the fields that apply to your connection.
 4. Open a new chat, switch on **Naya · Report & Dashboard Studio**, and ask
    *“Naya, test my SAP HANA connection and build a daily sales dashboard.”* Ask *“Naya, what can you do?”* for an overview.
 

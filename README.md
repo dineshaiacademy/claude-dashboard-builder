@@ -68,6 +68,8 @@ For Report & Dashboard Studio (`dashboard-builder`), set the connection as envir
 
 ## Install the Claude Desktop extension (.mcpb)
 
+See the [Desktop setup guide](extension/CONFIGURE.md) for database field examples, credential options, and how to test a connection.
+
 1. Get your `.mcpb` from the latest release for Windows x64, macOS Apple Silicon, or Linux x86-64.
    Install **Python 3.11 to 3.14** with pip, available on your PATH as `python`
    on Windows or `python3` on macOS and Linux.
@@ -164,11 +166,11 @@ uv run setup/build_mcpb.py
 It builds the supported release targets into `dist/<version>/` with a `SHA256SUMS.txt`. Pass target names to build a subset
 (`uv run setup/build_mcpb.py windows mac-arm`).
 
-| Target | Bundle for version 1.0.1 |
+| Target | Bundle for version 1.1.0 |
 |---|---|
-| Windows x64 | `dashboard-builder-1.0.1-windows.mcpb` |
-| macOS Apple Silicon | `dashboard-builder-1.0.1-mac-arm.mcpb` |
-| Linux x86-64 | `dashboard-builder-1.0.1-linux.mcpb` |
+| Windows x64 | `dashboard-builder-1.1.0-windows.mcpb` |
+| macOS Apple Silicon | `dashboard-builder-1.1.0-mac-arm.mcpb` |
+| Linux x86-64 | `dashboard-builder-1.1.0-linux.mcpb` |
 
 The v1.0.0 Intel Mac download contains a dependency with known advisories. Intel Mac bundles are paused pending a
 patched build. See [the security policy](SECURITY.md#intel-mac-v100).

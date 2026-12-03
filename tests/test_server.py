@@ -456,6 +456,12 @@ class Packaging(unittest.TestCase):
         plugin = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(mf["name"], plugin["name"])
         self.assertEqual(mf["display_name"], "Naya · Report & Dashboard Studio")
+        self.assertEqual(mf["documentation"], build_mcpb.CONFIGURE_GUIDE)
+        database = mf["user_config"]["db_type"]
+        self.assertEqual(database["type"], "string")
+        self.assertIn(build_mcpb.CONFIGURE_GUIDE, database["description"])
+        self.assertTrue(all(kind in database["description"] for kind in server.DRIVERS))
+        self.assertIn(build_mcpb.CONFIGURE_GUIDE, mf["long_description"])
         self.assertTrue(mf["user_config"]["password"]["sensitive"])
         self.assertTrue(mf["user_config"]["m365_client_secret"]["sensitive"])
         for key in ("password", "m365_client_secret"):
@@ -473,6 +479,13 @@ class Packaging(unittest.TestCase):
     def test_coffee_link_everywhere(self):
         for f in ("README.md", "extension/README.md", ".github/FUNDING.yml"):
             self.assertIn(build_mcpb.COFFEE_URL, (ROOT / f).read_text(encoding="utf-8"), f)  # Desktop: fields, not a URL
+
+    def test_configure_guide_screenshots_are_local_pngs(self):
+        guide = ROOT / "extension" / "CONFIGURE.md"
+        links = re.findall(r"!\[[^\n]*?\]\((screenshots/[^)]+\.png)\)", guide.read_text(encoding="utf-8"))
+        self.assertEqual(len(links), 6)
+        for link in links:
+            self.assertEqual((guide.parent / link).read_bytes()[:8], b"\x89PNG\r\n\x1a\n", link)
 
 
 if __name__ == "__main__":

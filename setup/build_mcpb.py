@@ -60,6 +60,7 @@ SUPPORT = "mailto:support@dineshaiacademy.com"
 COFFEE_URL = "https://www.paypal.com/ncp/payment/BY5NCR57JDUTC"
 PRIVACY = "https://dineshaiacademy.com/privacy-policy.html"
 REPO = "https://github.com/dineshaiacademy/claude-dashboard-builder"
+CONFIGURE_GUIDE = f"{REPO}/blob/main/extension/CONFIGURE.md"
 CREDENTIAL_GUIDE = f"{REPO}/blob/main/plugins/server/docs/runtime-requirements.md#passwords-and-secrets"
 USER_ENV = {"RDS_DB_TYPE": "db_type", "RDS_DB_HOST": "host", "RDS_DB_PORT": "port", "RDS_DB_NAME": "database",
             "RDS_DB_USER": "user", "RDS_DB_PASSWORD": "password", "RDS_DB_SCHEMA": "schema",
@@ -121,6 +122,8 @@ def manifest(platform: str, command: str, tools: list[dict]) -> dict:
             "## How to start\n\nOpen a new Claude Desktop chat and ask `Naya, what can you do? Show me an example "
             "prompt for an Excel dashboard from SAP HANA.` In Claude Code, run `/dashboard-builder:naya` for the "
             "skill menu or `/dashboard-builder:prompt-library` for copy-ready prompts.\n\n"
+            f"## Configuration help\n\n[Open the Desktop setup guide]({CONFIGURE_GUIDE}) for field examples, "
+            "credential options, and OneDrive or SharePoint setup. The bundle also includes CONFIGURE.md.\n\n"
             "**Any SQL database.** SAP HANA, PostgreSQL, SQL Server / Azure SQL, MySQL / MariaDB, Oracle and SQLite, "
             "or any SQLAlchemy URL. Add several named connections and mix them in one dashboard.\n\n"
             "**Read-only by design.** The server accepts a single SELECT or WITH statement, runs it in a read-only "
@@ -139,7 +142,7 @@ def manifest(platform: str, command: str, tools: list[dict]) -> dict:
             "Your support helps us fix bugs and test new releases."),
         "author": AUTHOR,
         "homepage": HOMEPAGE,
-        "documentation": REPO,
+        "documentation": CONFIGURE_GUIDE,
         "support": SUPPORT,
         "privacy_policies": [PRIVACY],
         "license": "MIT",
@@ -154,13 +157,15 @@ def manifest(platform: str, command: str, tools: list[dict]) -> dict:
         "tools_generated": False,
         "user_config": {
             "db_type": field("string", "Database type",
-                             "Enter hana, postgres, sqlserver, mysql, mariadb, oracle or sqlite. After saving, ask "
-                             "Claude to show credential setup for this database. SQLite uses a database file path."),
-            "host": field("string", "Database host", "e.g. db.company.com or xxxx.hanacloud.ondemand.com (no https://)."),
-            "port": field("string", "Port", "Optional. Defaults: Postgres 5432, SQL Server 1433, MySQL 3306, "
-                                            "Oracle 1521, HANA Cloud 443."),
+                             "Start here. Enter one value: hana, postgres, sqlserver, mysql, mariadb, oracle or sqlite. "
+                             f"Desktop setup guide: {CONFIGURE_GUIDE}"),
+            "host": field("string", "Database host",
+                          "Enter the hostname or IP address, such as db.company.com. Leave blank for SQLite."),
+            "port": field("string", "Port", "Enter your server's SQL port if it differs from the default. "
+                          "For Docker or an on-premises HANA system, use the SQL port reachable from this computer. "
+                          "Leave blank for SQLite."),
             "database": field("string", "Database / service name",
-                              "Database name (Oracle: service name; SQLite: path to the .sqlite file)."),
+                              "Enter the database name if needed, the Oracle service name, or the full path to the existing SQLite file."),
             "user": field("string", "Read-only user", "A login that can only SELECT. Never an admin user."),
             "password": field("string", "Database password",
                               "Optional. Claude Desktop may display this value as plain text under Advanced options "
@@ -176,8 +181,9 @@ def manifest(platform: str, command: str, tools: list[dict]) -> dict:
             "home": field("directory", "Working folder",
                           "Where report specs and output files are kept. Default: ReportDashboardStudio in your home."),
             "publish_to": field("string", "Default publish destination",
-                                "SharePoint/OneDrive folder URL, onedrive:user@company.com/Folder, or your synced "
-                                "OneDrive folder path."),
+                                "Optional. Enter a local or synced OneDrive/SharePoint folder path. For direct Graph "
+                                "delivery, enter a SharePoint library folder URL and complete the Microsoft 365 fields below. "
+                                "Leave blank to keep reports in the working folder."),
             "m365_tenant_id": field("string", "Microsoft 365 tenant ID", "Only for upload through Microsoft Graph."),
             "m365_client_id": field("string", "Entra app (client) ID", "Only for upload through Microsoft Graph."),
             "m365_client_secret": field("string", "Entra app client secret",
@@ -222,7 +228,7 @@ def png_size(path: Path) -> tuple[int, int]:
 
 def check(work: Path, mf: dict) -> None:
     """Refuse to ship a bundle that is incomplete or contains something it must not."""
-    for need in ("manifest.json", "LICENSE", "README.md", "THIRD-PARTY-NOTICES.txt", "icon.png",
+    for need in ("manifest.json", "LICENSE", "README.md", "CONFIGURE.md", "THIRD-PARTY-NOTICES.txt", "icon.png",
                  "server/rds_mcp_server.py", "server/launch.py", "server/browser/dashboard-data.js",
                  "server/browser/xlsx.mini.min.js", "server/browser/LICENSE-sheetjs.txt"):
         if not (work / need).exists():
@@ -280,8 +286,10 @@ def build(uv: str, target: str, tools: list[dict], stage: Path, out: Path) -> No
     (work / "server").mkdir(parents=True)
     shutil.copy2(SERVER, work / "server" / SERVER.name)
     shutil.copytree(SERVER.parent / "browser", work / "server" / "browser")
+    shutil.copytree(EXT / "screenshots", work / "screenshots")
     shutil.copy2(EXT / "launch.py", work / "server" / "launch.py")
     for src, dst in ((SERVER_PLUGIN / "LICENSE", "LICENSE"), (EXT / "README.md", "README.md"),
+                     (EXT / "CONFIGURE.md", "CONFIGURE.md"),
                      (SERVER_PLUGIN / ".claude-plugin" / "icon.png", "icon.png")):
         shutil.copy2(src, work / dst)
 

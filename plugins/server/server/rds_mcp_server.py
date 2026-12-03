@@ -43,7 +43,7 @@ from mcp.server.mcpserver import MCPServer  # mcp 2.x (was FastMCP in 1.x)
 from mcp.server.mcpserver.exceptions import ToolError  # message reaches Claude; other exceptions are hidden
 
 _PRODUCT = "Report & Dashboard Studio"
-_VERSION = "1.0.2"
+_VERSION = "1.1.0"
 _WHERE = "Claude Desktop > Settings > Extensions > Report & Dashboard Studio > Configure (or the plugin's env settings)"
 _RESTART = "quit Claude completely and open it again"
 HERE = Path(__file__).resolve().parent

@@ -1,6 +1,6 @@
 {
   "name": "dashboard-builder",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Naya by Dinesh AI Academy builds native Excel dashboards, linked HTML reports, and SQL exports. Start with /dashboard-builder:naya for skills or /dashboard-builder:prompt-library for examples.",
   "author": {
     "name": "Dinesh AI Academy",
